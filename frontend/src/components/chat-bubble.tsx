@@ -1,19 +1,10 @@
-import type { Anexo, Message, Opcao } from "@/types";
+"use client";
 
-function Attachment({ anexo }: { anexo: Anexo }) {
-  if (anexo.tipo === "imagem") {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={anexo.url} alt={anexo.nome || "imagem"} className="mb-2 max-h-80 w-full rounded-xl object-contain" />;
-  }
-  if (anexo.tipo === "audio") return <audio controls src={anexo.url} className="mb-2 w-60 max-w-full" />;
-  if (anexo.tipo === "video") return <video controls src={anexo.url} className="mb-2 max-h-80 w-full rounded-xl" />;
-  return (
-    <a href={anexo.url} download={anexo.nome || "documento"} target="_blank" rel="noreferrer"
-       className="mb-2 block rounded-lg bg-basile-950/40 px-3 py-2 text-xs underline">
-      📄 {anexo.nome || "Abrir documento"}
-    </a>
-  );
-}
+import { useState } from "react";
+import AudioPlayer from "@/components/audio-player";
+import ChurchAvatar from "@/components/church-avatar";
+import RichText from "@/components/rich-text";
+import type { Anexo, Message, Opcao } from "@/types";
 
 function formatTime(ts: number): string {
   return new Date(ts).toLocaleTimeString("pt-BR", {
@@ -22,63 +13,254 @@ function formatTime(ts: number): string {
   });
 }
 
+function AttachmentView({
+  anexo,
+  isUser,
+  onOpenImage,
+}: {
+  anexo: Anexo;
+  isUser: boolean;
+  onOpenImage?: (url: string, nome?: string | null) => void;
+}) {
+  if (anexo.tipo === "imagem") {
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpenImage?.(anexo.url, anexo.nome);
+        }}
+        className="block w-full overflow-hidden rounded-[16px] text-left focus:outline-none"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={anexo.url}
+          alt={anexo.nome || "Imagem"}
+          className="max-h-72 w-full rounded-[16px] object-cover transition hover:opacity-95"
+        />
+      </button>
+    );
+  }
+  if (anexo.tipo === "audio") {
+    return <AudioPlayer src={anexo.url} isUser={isUser} />;
+  }
+  if (anexo.tipo === "video") {
+    return (
+      <video
+        controls
+        playsInline
+        src={anexo.url}
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-72 w-full rounded-[16px]"
+      />
+    );
+  }
+  return (
+    <a
+      href={anexo.url}
+      download={anexo.nome || "documento"}
+      target="_blank"
+      rel="noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition ${
+        isUser
+          ? "bg-white/15 text-white hover:bg-white/25"
+          : "bg-black/5 text-[var(--ig-fg)] hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"
+      }`}
+    >
+      <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 shrink-0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+      </svg>
+      <span className="truncate">{anexo.nome || "Abrir documento"}</span>
+    </a>
+  );
+}
+
+function getBubbleRadius(isUser: boolean, isFirst: boolean, isLast: boolean): string {
+  if (isFirst && isLast) return "rounded-[22px]";
+  if (isUser) {
+    if (isFirst) return "rounded-[22px] rounded-br-[6px]";
+    if (isLast) return "rounded-[22px] rounded-tr-[6px]";
+    return "rounded-[22px] rounded-tr-[6px] rounded-br-[6px]";
+  }
+  if (isFirst) return "rounded-[22px] rounded-bl-[6px]";
+  if (isLast) return "rounded-[22px] rounded-tl-[6px]";
+  return "rounded-[22px] rounded-tl-[6px] rounded-bl-[6px]";
+}
+
 export default function ChatBubble({
   message,
+  isFirstInGroup = true,
+  isLastInGroup = true,
+  churchName,
+  churchPhoto,
   onChoose,
+  onOpenImage,
 }: {
   message: Message;
-  onChoose?: (opcao: Opcao) => void;   // só na última mensagem: as opções ficam tocáveis
+  isFirstInGroup?: boolean;
+  isLastInGroup?: boolean;
+  churchName?: string | null;
+  churchPhoto?: string | null;
+  onChoose?: (opcao: Opcao) => void;
+  onOpenImage?: (url: string, nome?: string | null) => void;
 }) {
+  const [showMeta, setShowMeta] = useState(false);
+  const [copied, setCopied] = useState(false);
+
   const isUser = message.sender === "user";
+  const hasAttachment = Boolean(message.attachment);
+  const hasText = Boolean(message.content?.trim());
+  const isImageOnly = message.attachment?.tipo === "imagem" && !hasText;
+  const radiusClass = getBubbleRadius(isUser, isFirstInGroup, isLastInGroup);
+
+  const handleCopy = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!hasText) return;
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard indisponível */
+    }
+  };
+
+  const options = message.options ?? [];
+  const useQuickPills =
+    options.length > 0 &&
+    options.length <= 3 &&
+    options.every((o) => !o.secao && o.titulo.length <= 28);
 
   return (
     <div
-      className={`flex w-full items-end gap-2 ${isUser ? "justify-end" : "justify-start"}`}
+      className={`group flex w-full items-end gap-2 ${
+        isUser ? "justify-end" : "justify-start"
+      } ${isFirstInGroup ? "mt-3" : "mt-0.5"}`}
     >
-      {!isUser && (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-basile-500 to-basile-700 shadow-md shadow-basile-700/30">
-          <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 text-white" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="11" width="18" height="10" rx="2" />
-            <circle cx="12" cy="5" r="2" />
-            <path d="M12 7v4M8 16h.01M16 16h.01" />
-          </svg>
-        </div>
-      )}
+      {!isUser &&
+        (isLastInGroup ? (
+          <ChurchAvatar name={churchName} foto={churchPhoto} size="xs" />
+        ) : (
+          <div className="w-7 shrink-0" aria-hidden="true" />
+        ))}
 
-      <div className={`flex max-w-[78%] flex-col ${isUser ? "items-end" : "items-start"}`}>
-        <div
-          className={`animate-msg-in rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-lg ${
-            isUser
-              ? "rounded-br-md bg-gradient-to-br from-basile-600 to-basile-500 text-white shadow-basile-700/30"
-              : "rounded-bl-md glass-surface text-basile-50"
-          }`}
-        >
-          {message.attachment && <Attachment anexo={message.attachment} />}
-          {message.content && (
-            <p className={`whitespace-pre-wrap break-words ${message.provisional ? "italic opacity-70" : ""}`}>{message.content}</p>
+      <div className={`flex max-w-[80%] flex-col sm:max-w-[74%] ${isUser ? "items-end" : "items-start"}`}>
+        <div className={`flex items-center gap-1.5 ${isUser ? "flex-row" : "flex-row-reverse"}`}>
+          {hasText && !message.provisional && (
+            <button
+              type="button"
+              onClick={handleCopy}
+              aria-label="Copiar mensagem"
+              title="Copiar texto"
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--ig-border)] bg-[var(--ig-card)] text-[var(--ig-fg-muted)] transition hover:text-[var(--ig-fg)] ${
+                showMeta || copied ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+              }`}
+            >
+              {copied ? (
+                <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5 text-emerald-500" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+              )}
+            </button>
           )}
-        </div>
-        {!!message.options?.length && (
-          <div className="mt-2 flex w-full flex-col gap-1.5">
-            {message.options.map((o, i) => (
-              <div key={`${o.id ?? o.titulo}-${i}`}>
-                {o.secao && (i === 0 || message.options?.[i - 1]?.secao !== o.secao) && (
-                  <p className="mb-1 mt-1 px-1 text-[10px] uppercase tracking-wide text-basile-200/40">{o.secao}</p>
-                )}
-                <button
-                  disabled={!onChoose}
-                  onClick={() => onChoose?.(o)}
-                  className="w-full rounded-xl border border-basile-500/40 bg-basile-950/40 px-3 py-2 text-left text-sm text-basile-100 transition hover:border-basile-400 hover:bg-basile-500/10 disabled:cursor-default disabled:opacity-50"
-                >
-                  {o.titulo}
-                </button>
+
+          <div
+            onClick={() => setShowMeta((v) => !v)}
+            className={`animate-msg-in cursor-pointer text-[14.5px] leading-[1.45] transition ${radiusClass} ${
+              isUser ? "ig-bubble-out shadow-sm" : "ig-bubble-in"
+            } ${isImageOnly ? "p-1.5" : "px-3.5 py-2.5"}`}
+          >
+            {hasAttachment && message.attachment && (
+              <div className={hasText ? "mb-2" : ""}>
+                <AttachmentView
+                  anexo={message.attachment}
+                  isUser={isUser}
+                  onOpenImage={onOpenImage}
+                />
               </div>
-            ))}
+            )}
+
+            {hasText && (
+              <RichText
+                text={message.content}
+                isUser={isUser}
+                className={
+                  message.attachment?.tipo === "audio"
+                    ? `border-t pt-1.5 text-xs italic opacity-85 ${
+                        isUser ? "border-white/20" : "border-[var(--ig-border)]"
+                      }`
+                    : message.provisional
+                      ? "italic opacity-70"
+                      : ""
+                }
+              />
+            )}
+          </div>
+        </div>
+
+        {options.length > 0 && (
+          <div className={`mt-2 w-full ${useQuickPills ? "flex flex-wrap gap-1.5" : "flex flex-col gap-1.5"}`}>
+            {useQuickPills
+              ? options.map((o, i) => (
+                  <button
+                    key={`${o.id ?? o.titulo}-${i}`}
+                    type="button"
+                    disabled={!onChoose}
+                    onClick={() => onChoose?.(o)}
+                    className="rounded-full border border-[var(--ig-border-strong)] bg-[var(--ig-card)] px-3.5 py-1.5 text-xs font-medium text-[var(--ig-fg)] transition hover:border-[var(--ig-accent)] hover:bg-[var(--ig-accent-soft)] active:scale-95 disabled:cursor-default disabled:opacity-45"
+                  >
+                    {o.titulo}
+                  </button>
+                ))
+              : options.map((o, i) => (
+                  <div key={`${o.id ?? o.titulo}-${i}`}>
+                    {o.secao && (i === 0 || options[i - 1]?.secao !== o.secao) && (
+                      <p className="mb-1 mt-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--ig-fg-subtle)]">
+                        {o.secao}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      disabled={!onChoose}
+                      onClick={() => onChoose?.(o)}
+                      className="flex w-full items-center justify-between gap-2 rounded-2xl border border-[var(--ig-border)] bg-[var(--ig-card)] px-3.5 py-2.5 text-left text-sm font-medium text-[var(--ig-fg)] transition hover:border-[var(--ig-accent)] hover:bg-[var(--ig-accent-soft)] active:scale-[0.99] disabled:cursor-default disabled:opacity-45"
+                    >
+                      <span>{o.titulo}</span>
+                      <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 shrink-0 text-[var(--ig-fg-subtle)]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </button>
+                  </div>
+                ))}
           </div>
         )}
-        <span className="mt-1 px-1 text-[10px] text-basile-200/30">
-          {message.pending ? "enviando…" : formatTime(message.timestamp)}
-        </span>
+
+        {(isLastInGroup || showMeta || message.pending || message.failed) && (
+          <div className="mt-1 flex items-center gap-1.5 px-1 text-[10.5px] text-[var(--ig-fg-subtle)]">
+            {message.failed ? (
+              <span className="text-red-500">Não enviada</span>
+            ) : message.pending ? (
+              <span>Enviando…</span>
+            ) : (
+              <>
+                <span>{formatTime(message.timestamp)}</span>
+                {isUser && (
+                  <svg viewBox="0 0 24 24" fill="none" className="h-3 w-3 text-[var(--ig-accent)]" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                )}
+              </>
+            )}
+            {copied && <span className="font-medium text-emerald-500">· Copiado</span>}
+          </div>
+        )}
       </div>
     </div>
   );

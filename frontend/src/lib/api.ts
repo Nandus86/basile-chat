@@ -66,6 +66,29 @@ export async function outrasIgrejas(token: string): Promise<IgrejaParaEscolher[]
   return res.json();
 }
 
+/** Atualiza dados da conta logada (foto da igreja, nome da assistente, saudação). */
+export async function obterEu(token: string): Promise<Conta> {
+  const res = await fetch(`${API_BASE}/eu`, { headers: { Authorization: `Bearer ${token}` } });
+  if (res.status === 401) throw new NaoAutorizado();
+  if (!res.ok) throw new Error(await detalhe(res, "Não foi possível carregar seu perfil."));
+  return res.json();
+}
+
+/** Envia áudio gravado ou imagem (base64 data_url) para a conversa. */
+export async function enviarMidia(
+  token: string,
+  payload: { tipo: "audio" | "imagem"; data_url: string; legenda?: string; nome?: string }
+): Promise<MensagemServidor> {
+  const res = await fetch(`${API_BASE}/mensagens/midia`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 401) throw new NaoAutorizado();
+  if (!res.ok) throw new Error(await detalhe(res, "Não consegui enviar o arquivo agora."));
+  return res.json();
+}
+
 /** Troca de igreja sem pedir outro código (o celular já foi confirmado). */
 export async function trocarIgreja(token: string, igrejaId: string): Promise<{ token: string; conta: Conta }> {
   const res = await fetch(`${API_BASE}/trocar-igreja`, {

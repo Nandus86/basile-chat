@@ -1,4 +1,5 @@
 export type Sender = "user" | "basile";
+export type ThemeMode = "dark" | "light";
 
 /** A pessoa logada: uma conta por pessoa e igreja (vem do cadastro da igreja). */
 export interface Conta {
@@ -6,6 +7,9 @@ export interface Conta {
   nome: string;
   igreja_id: string;
   igreja_nome: string;
+  assistente_nome?: string | null;
+  saudacao?: string | null;
+  igreja_foto?: string | null;
 }
 
 export interface IgrejaParaEscolher {
@@ -47,6 +51,7 @@ export interface Message {
   timestamp: number;
   provisional?: boolean;   // "só um instante…" enquanto o Basile pensa
   pending?: boolean;       // enviada, esperando o servidor confirmar
+  failed?: boolean;        // erro ao enviar
   options?: Opcao[];       // enquete/lista/botões: a pessoa toca para responder
   attachment?: Anexo | null;
 }

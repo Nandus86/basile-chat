@@ -12,7 +12,9 @@ import {
 import {
   NaoAutorizado,
   entrar,
+  enviarMidia,
   historico,
+  obterEu,
   outrasIgrejas,
   pedirCodigo,
   reenviarCodigo,
@@ -20,6 +22,7 @@ import {
   wsUrl,
 } from "@/lib/api";
 import type { CodigoEnviado, PedidoDeCodigo } from "@/lib/api";
+import { notifyIncomingMessage } from "@/lib/notifications";
 import { WsClient } from "@/lib/ws-client";
 import type { Conta, IgrejaParaEscolher, Message, MensagemServidor, Sender, WsIncoming } from "@/types";
 
@@ -29,6 +32,9 @@ interface ChatContextValue {
   messages: Message[];
   isConnected: boolean;
   isBasileTyping: boolean;
+  hasMore: boolean;
+  loadingOlder: boolean;
+  mediaUploading: boolean;
   /** Pede o código (ou devolve as igrejas para escolher quando a pessoa está em mais de uma). */
   pedirCodigo: (usuario: string, igrejaId?: string) => Promise<PedidoDeCodigo>;
   reenviarCodigo: (desafio: string) => Promise<CodigoEnviado>;
@@ -38,6 +44,8 @@ interface ChatContextValue {
   outras: IgrejaParaEscolher[];
   trocarIgreja: (igrejaId: string) => Promise<void>;
   sendMessage: (content: string, optionId?: string | null) => void;
+  sendMedia: (tipo: "audio" | "imagem", dataUrl: string, legenda?: string, nome?: string) => Promise<void>;
+  loadOlder: () => Promise<void>;
   logout: () => void;
 }
 
@@ -45,6 +53,7 @@ const ChatContext = createContext<ChatContextValue | null>(null);
 
 const STORAGE_KEY = "basile_sessao";
 const ESPERA_RESPOSTA_MS = 90000;
+const PAGE_SIZE = 50;
 
 interface SessaoSalva {
   token: string;
@@ -69,14 +78,32 @@ function paraTela(m: MensagemServidor): Message {
 }
 
 /** Junta uma mensagem do servidor na lista: sem repetir, trocando a "enviando…" pela confirmada. */
-function juntar(lista: Message[], nova: Message): Message[] {
+function juntar(lista: Message[], nova: Message, replaceTempId?: string): Message[] {
   if (lista.some((m) => m.serverId === nova.serverId)) return lista;
   let base = lista;
   if (nova.sender === "user") {
-    const i = lista.findIndex((m) => m.pending && m.content === nova.content);
-    if (i >= 0) base = [...lista.slice(0, i), ...lista.slice(i + 1)];
+    let idx = replaceTempId ? lista.findIndex((m) => m.id === replaceTempId) : -1;
+    if (idx < 0 && nova.attachment) {
+      idx = lista.findIndex((m) => m.pending && m.attachment?.tipo === nova.attachment?.tipo);
+    }
+    if (idx < 0) {
+      idx = lista.findIndex((m) => m.pending && !m.attachment && m.content === nova.content);
+    }
+    if (idx >= 0) base = [...lista.slice(0, idx), ...lista.slice(idx + 1)];
   }
-  return [...base, nova].sort((a, b) => a.timestamp - b.timestamp);
+  return [...base, nova].sort(
+    (a, b) => a.timestamp - b.timestamp || (a.serverId ?? Number.MAX_SAFE_INTEGER) - (b.serverId ?? Number.MAX_SAFE_INTEGER)
+  );
+}
+
+function contaMudou(a: Conta, b: Conta): boolean {
+  return (
+    a.nome !== b.nome ||
+    a.igreja_nome !== b.igreja_nome ||
+    (a.assistente_nome ?? null) !== (b.assistente_nome ?? null) ||
+    (a.saudacao ?? null) !== (b.saudacao ?? null) ||
+    (a.igreja_foto ?? null) !== (b.igreja_foto ?? null)
+  );
 }
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
@@ -85,9 +112,17 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isConnected, setIsConnected] = useState(false);
   const [isBasileTyping, setIsBasileTyping] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [mediaUploading, setMediaUploading] = useState(false);
   const [outras, setOutras] = useState<IgrejaParaEscolher[]>([]);
   const wsRef = useRef<WsClient | null>(null);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sessaoRef = useRef<SessaoSalva | null>(null);
+
+  useEffect(() => {
+    sessaoRef.current = sessao;
+  }, [sessao]);
 
   const pararDeDigitar = useCallback(() => {
     setIsBasileTyping(false);
@@ -97,9 +132,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(() => {
     wsRef.current?.disconnect();
     wsRef.current = null;
+    sessaoRef.current = null;
     setSessao(null);
     setMessages([]);
     setOutras([]);
+    setHasMore(false);
+    setLoadingOlder(false);
+    setMediaUploading(false);
     setIsConnected(false);
     pararDeDigitar();
     try {
@@ -113,7 +152,26 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     (data: WsIncoming) => {
       if (data.tipo !== "mensagem") return;
       const nova = paraTela(data.mensagem);
-      if (nova.sender === "basile" && !nova.provisional) pararDeDigitar();
+      if (nova.sender === "basile" && !nova.provisional) {
+        pararDeDigitar();
+        const contaAtual = sessaoRef.current?.conta;
+        if (contaAtual) {
+          const preview =
+            nova.content ||
+            (nova.attachment?.tipo === "imagem"
+              ? "Enviou uma foto"
+              : nova.attachment?.tipo === "audio"
+                ? "Enviou um áudio"
+                : nova.attachment
+                  ? "Enviou um anexo"
+                  : "Nova mensagem");
+          void notifyIncomingMessage({
+            title: contaAtual.igreja_nome,
+            body: preview,
+            icon: contaAtual.igreja_foto || "/icon-192.png",
+          });
+        }
+      }
       setMessages((prev) => juntar(prev, nova));
     },
     [pararDeDigitar]
@@ -122,11 +180,33 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const abrir = useCallback(
     async (s: SessaoSalva) => {
       wsRef.current?.disconnect();
+      sessaoRef.current = s;
       setSessao(s);
       outrasIgrejas(s.token).then(setOutras).catch(() => setOutras([]));
+
+      obterEu(s.token)
+        .then((contaAtualizada) => {
+          setSessao((prev) => {
+            if (!prev || prev.token !== s.token) return prev;
+            if (!contaMudou(prev.conta, contaAtualizada)) return prev;
+            const atualizada: SessaoSalva = { token: prev.token, conta: contaAtualizada };
+            sessaoRef.current = atualizada;
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(atualizada));
+            } catch {
+              /* ignore */
+            }
+            return atualizada;
+          });
+        })
+        .catch((erro) => {
+          if (erro instanceof NaoAutorizado) logout();
+        });
+
       try {
         const lista = await historico(s.token);
         setMessages(lista.map(paraTela));
+        setHasMore(lista.length >= PAGE_SIZE);
       } catch (erro) {
         if (erro instanceof NaoAutorizado) {
           logout();
@@ -150,6 +230,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         /* navegador sem armazenamento: vale só nesta aba */
       }
       setMessages([]);
+      setHasMore(false);
       await abrir(s);
     },
     [abrir]
@@ -172,6 +253,35 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     [sessao, guardarEAbrir]
   );
 
+  const loadOlder = useCallback(async () => {
+    const atual = sessaoRef.current;
+    if (!atual || loadingOlder || !hasMore) return;
+    const serverIds = messages
+      .map((m) => m.serverId)
+      .filter((id): id is number => typeof id === "number");
+    if (serverIds.length === 0) {
+      setHasMore(false);
+      return;
+    }
+    const oldest = Math.min(...serverIds);
+    setLoadingOlder(true);
+    try {
+      const lista = await historico(atual.token, oldest);
+      setMessages((prev) => {
+        let next = prev;
+        for (const item of lista) {
+          next = juntar(next, paraTela(item));
+        }
+        return next;
+      });
+      setHasMore(lista.length >= PAGE_SIZE);
+    } catch (erro) {
+      if (erro instanceof NaoAutorizado) logout();
+    } finally {
+      setLoadingOlder(false);
+    }
+  }, [hasMore, loadingOlder, logout, messages]);
+
   const sendMessage = useCallback(
     (content: string, optionId?: string | null) => {
       const text = content.trim();
@@ -188,6 +298,49 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const sendMedia = useCallback(
+    async (tipo: "audio" | "imagem", dataUrl: string, legenda = "", nome?: string) => {
+      const atual = sessaoRef.current;
+      if (!atual) throw new Error("Sessão encerrada. Entre de novo.");
+      const tempId = uid();
+      const cleanCaption = legenda.trim();
+      const optimistic: Message = {
+        id: tempId,
+        content: cleanCaption,
+        sender: "user",
+        timestamp: Date.now(),
+        pending: true,
+        attachment: { tipo, url: dataUrl, nome: nome ?? null },
+      };
+      setMessages((prev) => [...prev, optimistic]);
+      setMediaUploading(true);
+      setIsBasileTyping(true);
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      typingTimer.current = setTimeout(() => setIsBasileTyping(false), ESPERA_RESPOSTA_MS);
+
+      try {
+        const saved = await enviarMidia(atual.token, {
+          tipo,
+          data_url: dataUrl,
+          legenda: cleanCaption,
+          nome,
+        });
+        setMessages((prev) => juntar(prev, paraTela(saved), tempId));
+      } catch (erro) {
+        setMessages((prev) => prev.filter((m) => m.id !== tempId));
+        pararDeDigitar();
+        if (erro instanceof NaoAutorizado) {
+          logout();
+          throw new Error("Sua sessão expirou. Entre novamente.");
+        }
+        throw erro;
+      } finally {
+        setMediaUploading(false);
+      }
+    },
+    [logout, pararDeDigitar]
+  );
+
   // volta a conectar quando o app volta para a tela (celular bloqueado, troca de aba)
   useEffect(() => {
     const acordar = () => {
@@ -202,19 +355,25 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    let salva: SessaoSalva | null = null;
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      salva = raw ? (JSON.parse(raw) as SessaoSalva) : null;
-    } catch {
-      salva = null;
-    }
-    if (salva?.token && salva.conta) {
-      abrir(salva).finally(() => setCarregando(false));
-    } else {
-      setCarregando(false);
-    }
+    let ativo = true;
+    const iniciar = async () => {
+      await Promise.resolve();
+      if (!ativo) return;
+      let salva: SessaoSalva | null = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        salva = raw ? (JSON.parse(raw) as SessaoSalva) : null;
+      } catch {
+        salva = null;
+      }
+      if (salva?.token && salva.conta) {
+        await abrir(salva);
+      }
+      if (ativo) setCarregando(false);
+    };
+    void iniciar();
     return () => {
+      ativo = false;
       wsRef.current?.disconnect();
     };
   }, [abrir]);
@@ -226,15 +385,36 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       messages,
       isConnected,
       isBasileTyping,
+      hasMore,
+      loadingOlder,
+      mediaUploading,
       pedirCodigo,
       reenviarCodigo,
       confirmarCodigo,
       outras,
       trocarIgreja,
       sendMessage,
+      sendMedia,
+      loadOlder,
       logout,
     }),
-    [sessao, carregando, messages, isConnected, isBasileTyping, confirmarCodigo, outras, trocarIgreja, sendMessage, logout]
+    [
+      sessao,
+      carregando,
+      messages,
+      isConnected,
+      isBasileTyping,
+      hasMore,
+      loadingOlder,
+      mediaUploading,
+      confirmarCodigo,
+      outras,
+      trocarIgreja,
+      sendMessage,
+      sendMedia,
+      loadOlder,
+      logout,
+    ]
   );
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

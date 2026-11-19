@@ -2,18 +2,22 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import ChurchAvatar from "@/components/church-avatar";
 import { useChat } from "@/contexts/chat-context";
+import { useTheme } from "@/contexts/theme-context";
 import type { CodigoEnviado } from "@/lib/api";
 import type { IgrejaParaEscolher } from "@/types";
 
 const digitsOnly = (v: string) => v.replace(/\D/g, "");
+const OTP_LENGTH = 6;
 
 const campo =
-  "w-full rounded-xl border border-basile-glass-border bg-basile-950/40 px-4 py-3 text-sm text-foreground outline-none transition placeholder:text-basile-200/30 focus:border-basile-500 focus:ring-2 focus:ring-basile-500/30";
-const rotulo = "mb-1.5 block text-xs font-medium uppercase tracking-wide text-basile-200/60";
+  "w-full rounded-2xl border border-[var(--ig-border)] bg-[var(--ig-pill)] px-4 py-3 text-sm text-[var(--ig-fg)] outline-none transition placeholder:text-[var(--ig-fg-subtle)] focus:border-[var(--ig-accent)] focus:ring-2 focus:ring-[var(--ig-accent-soft)]";
+const rotulo = "mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--ig-fg-muted)]";
 const botaoPrincipal =
-  "group relative w-full overflow-hidden rounded-xl bg-gradient-to-r from-basile-600 to-basile-500 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-basile-700/40 transition hover:from-basile-500 hover:to-basile-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60";
-const botaoDiscreto = "w-full text-center text-xs text-basile-200/50 hover:text-basile-200 disabled:opacity-40";
+  "ig-bubble-out w-full rounded-2xl px-4 py-3 text-sm font-semibold shadow-md transition hover:opacity-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55";
+const botaoDiscreto =
+  "w-full text-center text-xs font-medium text-[var(--ig-fg-muted)] transition hover:text-[var(--ig-fg)] disabled:opacity-40";
 
 const NOME_DO_CANAL = { sms: "SMS", whatsapp: "WhatsApp" } as const;
 
@@ -36,6 +40,7 @@ function Girando({ texto }: { texto: string }) {
 export default function LoginForm() {
   const router = useRouter();
   const { conta, carregando, pedirCodigo, reenviarCodigo, confirmarCodigo } = useChat();
+  const { theme, toggleTheme } = useTheme();
   const [usuario, setUsuario] = useState("");
   const [igrejas, setIgrejas] = useState<IgrejaParaEscolher[] | null>(null);
   const [enviado, setEnviado] = useState<CodigoEnviado | null>(null);
@@ -44,13 +49,12 @@ export default function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [aviso, setAviso] = useState("");
   const [error, setError] = useState("");
-  const campoDoCodigo = useRef<HTMLInputElement>(null);
+  const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
     if (!carregando && conta) router.replace("/chat");
   }, [carregando, conta, router]);
 
-  // contagem para liberar o "não recebi"
   useEffect(() => {
     if (espera <= 0) return;
     const t = setTimeout(() => setEspera((s) => s - 1), 1000);
@@ -62,7 +66,7 @@ export default function LoginForm() {
     setIgrejas(null);
     setCodigo("");
     setEspera(r.reenviar_em_segundos);
-    setTimeout(() => campoDoCodigo.current?.focus(), 50);
+    setTimeout(() => otpRefs.current[0]?.focus(), 60);
   };
 
   const pedir = async (igrejaId?: string) => {
@@ -96,22 +100,81 @@ export default function LoginForm() {
     }
   };
 
-  const entrar = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!enviado) return;
-    if (digitsOnly(codigo).length !== 6) {
+  const submeterCodigo = async (valorCodigo: string) => {
+    if (!enviado || loading) return;
+    const limpo = digitsOnly(valorCodigo);
+    if (limpo.length !== OTP_LENGTH) {
       setError("O código tem 6 números.");
       return;
     }
     setError("");
     setLoading(true);
     try {
-      await confirmarCodigo(enviado.desafio, digitsOnly(codigo));
+      await confirmarCodigo(enviado.desafio, limpo);
       router.push("/chat");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível entrar agora.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const entrar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submeterCodigo(codigo);
+  };
+
+  const handleOtpChange = (index: number, raw: string) => {
+    const digits = digitsOnly(raw);
+    if (digits.length > 1) {
+      const preenchido = digits.slice(0, OTP_LENGTH);
+      setCodigo(preenchido);
+      const nextFocus = Math.min(preenchido.length, OTP_LENGTH - 1);
+      otpRefs.current[nextFocus]?.focus();
+      if (preenchido.length === OTP_LENGTH) {
+        void submeterCodigo(preenchido);
+      }
+      return;
+    }
+
+    const chars = Array.from({ length: OTP_LENGTH }, (_, idx) => codigo[idx] || "");
+    chars[index] = digits;
+    const novo = chars.join("");
+    setCodigo(novo);
+
+    if (digits && index < OTP_LENGTH - 1) {
+      otpRefs.current[index + 1]?.focus();
+    }
+    if (novo.length === OTP_LENGTH && digitsOnly(novo).length === OTP_LENGTH) {
+      void submeterCodigo(novo);
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace") {
+      if (!codigo[index] && index > 0) {
+        e.preventDefault();
+        const chars = Array.from({ length: OTP_LENGTH }, (_, idx) => codigo[idx] || "");
+        chars[index - 1] = "";
+        setCodigo(chars.join(""));
+        otpRefs.current[index - 1]?.focus();
+      }
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    } else if (e.key === "ArrowRight" && index < OTP_LENGTH - 1) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = digitsOnly(e.clipboardData.getData("text")).slice(0, OTP_LENGTH);
+    if (!pasted) return;
+    e.preventDefault();
+    setCodigo(pasted);
+    const target = Math.min(pasted.length, OTP_LENGTH - 1);
+    otpRefs.current[target]?.focus();
+    if (pasted.length === OTP_LENGTH) {
+      void submeterCodigo(pasted);
     }
   };
 
@@ -135,66 +198,114 @@ export default function LoginForm() {
   if (carregando) return null;
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-10">
-      <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-basile-700/30 blur-3xl animate-orb" />
-      <div className="pointer-events-none absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-basile-500/25 blur-3xl animate-orb [animation-delay:-5s]" />
-      <div className="pointer-events-none absolute left-1/2 top-1/3 h-56 w-56 -translate-x-1/2 rounded-full bg-basile-400/15 blur-3xl animate-orb [animation-delay:-9s]" />
+    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[var(--ig-bg)] px-5 py-10">
+      <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-violet-500/15 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-fuchsia-500/12 blur-3xl" />
 
-      <div className="glass-surface relative z-10 w-full max-w-sm rounded-3xl p-8 shadow-2xl shadow-basile-950/50">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div className="animate-pulse-glow mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-basile-500 to-basile-700 shadow-lg shadow-basile-700/40">
-            <svg viewBox="0 0 24 24" fill="none" className="h-8 w-8 text-white" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-            </svg>
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
+        title={theme === "dark" ? "Tema claro" : "Tema escuro"}
+        className="ig-card absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full text-[var(--ig-fg-muted)] transition hover:text-[var(--ig-fg)]"
+      >
+        {theme === "dark" ? (
+          <svg viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        )}
+      </button>
+
+      <div className="ig-card relative z-10 w-full max-w-sm rounded-[28px] p-7 sm:p-8">
+        <div className="mb-7 flex flex-col items-center text-center">
+          <div className="ig-story-ring mb-4 rounded-full p-[3px] shadow-lg">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-purple-600 to-indigo-600 text-white">
+              <svg viewBox="0 0 24 24" fill="none" className="h-8 w-8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
+            </div>
           </div>
-          <h1 className="bg-gradient-to-r from-basile-200 via-basile-300 to-basile-400 bg-clip-text text-2xl font-bold tracking-tight text-transparent text-glow">
-            Basile
-          </h1>
-          <p className="mt-1.5 text-sm text-basile-200/50">A sua igreja, a uma mensagem de distância</p>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--ig-fg)]">Basile</h1>
+          <p className="mt-1 text-sm text-[var(--ig-fg-muted)]">A sua igreja, a uma mensagem de distância</p>
         </div>
 
         {igrejas ? (
           <div className="space-y-3">
-            <p className="text-sm text-basile-100/80">Encontramos você em mais de uma igreja. Com qual quer conversar?</p>
-            {igrejas.map((ig) => (
-              <button
-                key={ig.igreja_id}
-                disabled={loading}
-                onClick={() => pedir(ig.igreja_id)}
-                className="w-full rounded-xl border border-basile-glass-border bg-basile-950/40 px-4 py-3 text-left text-sm text-basile-50 transition hover:border-basile-500 disabled:opacity-60"
-              >
-                {ig.igreja_nome || "Igreja"}
-              </button>
-            ))}
-            {error && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
-            <button onClick={recomecar} className={botaoDiscreto}>
+            <p className="text-sm text-[var(--ig-fg-muted)]">
+              Encontramos você em mais de uma igreja. Com qual quer conversar?
+            </p>
+            <div className="space-y-2">
+              {igrejas.map((ig) => (
+                <button
+                  key={ig.igreja_id}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => pedir(ig.igreja_id)}
+                  className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--ig-border)] bg-[var(--ig-card-subtle)] px-3.5 py-2.5 text-left text-sm font-medium text-[var(--ig-fg)] transition hover:border-[var(--ig-accent)] disabled:opacity-60"
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <ChurchAvatar name={ig.igreja_nome} size="sm" />
+                    <span className="truncate">{ig.igreja_nome || "Igreja"}</span>
+                  </span>
+                  <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 shrink-0 text-[var(--ig-fg-subtle)]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+              ))}
+            </div>
+            {error && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-500">{error}</p>}
+            <button type="button" onClick={recomecar} className={botaoDiscreto}>
               Voltar
             </button>
           </div>
         ) : enviado ? (
           <form onSubmit={entrar} className="space-y-4">
-            <p className="text-sm text-basile-100/80">
-              Enviamos um código por <b>{NOME_DO_CANAL[enviado.enviado_por]}</b> para o celular{" "}
-              <span className="whitespace-nowrap font-medium text-basile-50">{enviado.destino}</span>.
+            <p className="text-center text-sm leading-relaxed text-[var(--ig-fg-muted)]">
+              Enviamos um código por <b className="text-[var(--ig-fg)]">{NOME_DO_CANAL[enviado.enviado_por]}</b> para{" "}
+              <span className="whitespace-nowrap font-semibold text-[var(--ig-fg)]">{enviado.destino}</span>.
             </p>
+
             <div>
-              <label className={rotulo}>Código</label>
-              <input
-                ref={campoDoCodigo}
-                type="text"
-                value={codigo}
-                onChange={(e) => setCodigo(digitsOnly(e.target.value).slice(0, 6))}
-                placeholder="6 números"
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                className={`${campo} text-center text-lg tracking-[0.5em]`}
-              />
+              <label className={`${rotulo} text-center`}>Código de 6 dígitos</label>
+              <div className="grid grid-cols-6 gap-2">
+                {Array.from({ length: OTP_LENGTH }, (_, i) => (
+                  <input
+                    key={i}
+                    ref={(el) => {
+                      otpRefs.current[i] = el;
+                    }}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete={i === 0 ? "one-time-code" : "off"}
+                    maxLength={i === 0 ? OTP_LENGTH : 1}
+                    value={codigo[i] || ""}
+                    onChange={(e) => handleOtpChange(i, e.target.value)}
+                    onKeyDown={(e) => handleOtpKeyDown(i, e)}
+                    onPaste={handleOtpPaste}
+                    aria-label={`Dígito ${i + 1} do código`}
+                    className="h-12 w-full rounded-xl border border-[var(--ig-border)] bg-[var(--ig-pill)] text-center text-lg font-semibold text-[var(--ig-fg)] outline-none transition focus:border-[var(--ig-accent)] focus:ring-2 focus:ring-[var(--ig-accent-soft)]"
+                  />
+                ))}
+              </div>
             </div>
 
-            {aviso && <p className="rounded-lg bg-basile-500/10 px-3 py-2 text-xs text-basile-200">{aviso}</p>}
-            {error && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
+            {aviso && (
+              <p className="rounded-xl bg-[var(--ig-accent-soft)] px-3 py-2 text-center text-xs text-[var(--ig-accent)]">
+                {aviso}
+              </p>
+            )}
+            {error && (
+              <p className="rounded-xl bg-red-500/10 px-3 py-2 text-center text-xs text-red-500">
+                {error}
+              </p>
+            )}
 
-            <button type="submit" disabled={loading} className={botaoPrincipal}>
+            <button type="submit" disabled={loading || digitsOnly(codigo).length !== OTP_LENGTH} className={botaoPrincipal}>
               {loading ? <Girando texto="Entrando..." /> : "Entrar"}
             </button>
             <button type="button" onClick={reenviar} disabled={loading || espera > 0} className={botaoDiscreto}>
@@ -217,11 +328,11 @@ export default function LoginForm() {
                 className={campo}
               />
             </div>
-            <p className="text-xs text-basile-200/50">
+            <p className="text-xs leading-relaxed text-[var(--ig-fg-muted)]">
               Vamos mandar um código para o celular que está no seu cadastro da igreja. Ele é a sua senha.
             </p>
 
-            {error && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
+            {error && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-500">{error}</p>}
 
             <button type="submit" disabled={loading} className={botaoPrincipal}>
               {loading ? <Girando texto="Enviando o código..." /> : "Receber o código"}
@@ -229,7 +340,7 @@ export default function LoginForm() {
           </form>
         )}
 
-        <p className="mt-6 text-center text-xs text-basile-200/30">
+        <p className="mt-6 text-center text-[11px] leading-relaxed text-[var(--ig-fg-subtle)]">
           Ao entrar, você concorda em conversar com a sua igreja por aqui. Os seus dados vêm do cadastro da igreja.
         </p>
       </div>

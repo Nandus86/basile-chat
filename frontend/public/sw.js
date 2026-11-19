@@ -1,6 +1,6 @@
 // Service worker do app: guarda a "casca" do app para abrir rápido e funcionar sem internet.
 // A conversa (API e WebSocket) nunca passa pelo cache — sempre vem do mensageiro.
-const CACHE = "basile-app-v1";
+const CACHE = "basile-app-v2";
 const CASCA = ["/", "/chat", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -12,6 +12,20 @@ self.addEventListener("activate", (event) => {
     caches.keys()
       .then((nomes) => Promise.all(nomes.filter((n) => n !== CACHE).map((n) => caches.delete(n))))
       .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) {
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow("/chat");
+    })
   );
 });
 
