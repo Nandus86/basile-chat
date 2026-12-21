@@ -112,8 +112,8 @@ export default function ChatBubble({
   const hasText = Boolean(message.content?.trim());
   const isImageOnly = message.attachment?.tipo === "imagem" && !hasText;
   const radiusClass = getBubbleRadius(isUser, isFirstInGroup, isLastInGroup);
-  // os dois balões agora são claros (texto escuro): anexos e links usam o estilo de fundo claro
-  const onDarkBubble = false;
+  // balão do usuário usa o gradiente roxo HelpDesk (texto branco); assistente usa vidro claro/escuro
+  const onDarkBubble = isUser;
   const cards = message.cards ?? [];
   const showTimeInside = !message.pending && !message.failed && !isImageOnly;
 
@@ -149,7 +149,7 @@ export default function ChatBubble({
               onClick={handleCopy}
               aria-label="Copiar mensagem"
               title="Copiar texto"
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--ig-border)] bg-[var(--ig-card)] text-[var(--ig-fg-muted)] transition hover:text-[var(--ig-fg)] ${
+              className={`ig-glass-chip flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ig-fg-muted)] transition hover:text-[var(--ig-fg)] ${
                 showMeta || copied ? "opacity-100" : "opacity-0 group-hover:opacity-100"
               }`}
             >
@@ -197,7 +197,11 @@ export default function ChatBubble({
             )}
 
             {showTimeInside && (
-              <span className="-mb-0.5 mt-1 flex items-center justify-end gap-1 text-[10.5px] leading-none opacity-55">
+              <span
+                className={`-mb-0.5 mt-1 flex items-center justify-end gap-1 text-[10.5px] leading-none ${
+                  isUser ? "text-white/75" : "text-[var(--ig-fg-subtle)]"
+                }`}
+              >
                 {formatTime(message.timestamp)}
                 {isUser && (
                   <svg viewBox="0 0 24 24" fill="none" className="h-3 w-3" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -222,7 +226,7 @@ export default function ChatBubble({
                     type="button"
                     disabled={!onChoose}
                     onClick={() => onChoose?.(o)}
-                    className="rounded-full border border-[var(--ig-border-strong)] bg-[var(--ig-card)] px-3.5 py-1.5 text-xs font-medium text-[var(--ig-fg)] transition hover:border-[var(--ig-accent)] hover:bg-[var(--ig-accent-soft)] active:scale-95 disabled:cursor-default disabled:opacity-45"
+                    className="ig-glass-chip rounded-full px-3.5 py-1.5 text-xs font-medium text-[var(--ig-fg)] transition hover:border-[var(--ig-accent)] hover:bg-[var(--ig-accent-soft)] active:scale-95 disabled:cursor-default disabled:opacity-45"
                   >
                     {o.titulo}
                   </button>
@@ -238,7 +242,7 @@ export default function ChatBubble({
                       type="button"
                       disabled={!onChoose}
                       onClick={() => onChoose?.(o)}
-                      className="flex w-full items-center justify-between gap-2 rounded-2xl border border-[var(--ig-border)] bg-[var(--ig-card)] px-3.5 py-2.5 text-left text-sm font-medium text-[var(--ig-fg)] transition hover:border-[var(--ig-accent)] hover:bg-[var(--ig-accent-soft)] active:scale-[0.99] disabled:cursor-default disabled:opacity-45"
+                      className="ig-glass-chip flex w-full items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left text-sm font-medium text-[var(--ig-fg)] transition hover:border-[var(--ig-accent)] hover:bg-[var(--ig-accent-soft)] active:scale-[0.99] disabled:cursor-default disabled:opacity-45"
                     >
                       <span>{o.titulo}</span>
                       <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 shrink-0 text-[var(--ig-fg-subtle)]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

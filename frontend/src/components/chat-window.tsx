@@ -202,8 +202,8 @@ export default function ChatWindow() {
   const headerTitle = conta?.assistente_nome || conta?.igreja_nome;
 
   return (
-    <div className="ig-chat-bg flex h-[100dvh] flex-col">
-      <header className="ig-chat-header z-20 flex h-[64px] shrink-0 items-center justify-between gap-2 px-3 sm:px-4">
+    <div className="ig-chat-bg relative flex h-[100dvh] flex-col overflow-hidden">
+      <header className="ig-chat-header absolute inset-x-0 top-0 z-20 flex min-h-[68px] items-center justify-between gap-2 px-3 pt-[env(safe-area-inset-top)] sm:px-4">
         <div className="flex min-w-0 items-center gap-3">
           <ChurchAvatar
             name={conta?.igreja_nome}
@@ -212,29 +212,32 @@ export default function ChatWindow() {
             online={isConnected}
           />
           <div className="min-w-0">
-            <h2 className="truncate text-[15px] font-bold leading-tight text-white">
+            <h2 className="truncate text-[15px] font-bold leading-tight text-[#F8F7FF]">
               {headerTitle}
             </h2>
             <p
-              className={`truncate text-xs leading-tight ${
-                isBasileTyping ? "font-medium text-white" : isConnected ? "text-white/75" : "text-amber-300"
+              className={`flex items-center gap-1.5 truncate text-xs leading-tight ${
+                isBasileTyping ? "font-medium text-[#F8F7FF]" : isConnected ? "text-[#C5B5E5]" : "text-amber-300"
               }`}
             >
-              {statusText}
+              {isConnected && !isBasileTyping && (
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#22C55E] shadow-[0_0_8px_rgba(34,197,94,0.8)]" />
+              )}
+              <span className="truncate">{statusText}</span>
             </p>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1.5">
           {install.canInstall && (
             <button
               type="button"
               onClick={() => setInstallOpen(true)}
               aria-label="Instalar aplicativo"
               title="Instalar app"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white/85 transition hover:bg-white/10 hover:text-white"
+              className="ig-glass-btn flex h-9 w-9 items-center justify-center rounded-full text-[#F8F7FF]/90 transition hover:text-white active:scale-95"
             >
-              <svg viewBox="0 0 24 24" fill="none" className="h-[19px] w-[19px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
               </svg>
             </button>
@@ -245,15 +248,15 @@ export default function ChatWindow() {
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
             title={theme === "dark" ? "Tema claro" : "Tema escuro"}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-white/85 transition hover:bg-white/10 hover:text-white"
+            className="ig-glass-btn flex h-9 w-9 items-center justify-center rounded-full text-[#F8F7FF]/90 transition hover:text-white active:scale-95"
           >
             {theme === "dark" ? (
-              <svg viewBox="0 0 24 24" fill="none" className="h-[19px] w-[19px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="4" />
                 <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
               </svg>
             ) : (
-              <svg viewBox="0 0 24 24" fill="none" className="h-[19px] w-[19px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
               </svg>
             )}
@@ -265,7 +268,7 @@ export default function ChatWindow() {
               onClick={() => setMenuAberto((v) => !v)}
               aria-label="Mais opções"
               title="Menu"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white/85 transition hover:bg-white/10 hover:text-white"
+              className="ig-glass-btn flex h-9 w-9 items-center justify-center rounded-full text-[#F8F7FF]/90 transition hover:text-white active:scale-95"
             >
               <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
                 <circle cx="12" cy="5" r="1.75" />
@@ -365,7 +368,7 @@ export default function ChatWindow() {
       </header>
 
       {!isConnected && (
-        <div className="border-b border-amber-500/20 bg-amber-500/10 px-4 py-1.5 text-center text-xs font-medium text-amber-500">
+        <div className="absolute inset-x-0 top-[calc(68px+env(safe-area-inset-top))] z-10 border-b border-amber-400/25 bg-amber-500/15 px-4 py-1.5 text-center text-xs font-medium text-amber-400 backdrop-blur-md">
           Reconectando à sua igreja…
         </div>
       )}
@@ -374,7 +377,7 @@ export default function ChatWindow() {
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="scrollbar-thin h-full overflow-y-auto px-3 py-4 sm:px-4"
+          className="scrollbar-thin h-full overflow-y-auto px-3 pt-[calc(82px+env(safe-area-inset-top))] pb-[calc(96px+env(safe-area-inset-bottom))] sm:px-4"
         >
           <div className="mx-auto flex max-w-2xl flex-col">
             {hasMore ? (
@@ -383,7 +386,7 @@ export default function ChatWindow() {
                   type="button"
                   disabled={loadingOlder}
                   onClick={handleLoadOlder}
-                  className="rounded-full border border-[var(--ig-border)] bg-[var(--ig-card)] px-4 py-1.5 text-xs font-medium text-[var(--ig-fg-muted)] transition hover:border-[var(--ig-border-strong)] hover:text-[var(--ig-fg)] disabled:opacity-50"
+                  className="ig-glass-chip rounded-full px-4 py-1.5 text-xs font-medium transition hover:border-[var(--ig-border-strong)] hover:text-[var(--ig-fg)] disabled:opacity-50"
                 >
                   {loadingOlder ? "Carregando..." : "Ver mensagens anteriores"}
                 </button>
@@ -416,7 +419,7 @@ export default function ChatWindow() {
                         type="button"
                         disabled={!isConnected}
                         onClick={() => sendMessage(starter)}
-                        className="rounded-full border border-[var(--ig-border)] bg-[var(--ig-card)] px-3.5 py-2 text-xs font-medium text-[var(--ig-fg)] transition hover:border-[var(--ig-accent)] hover:bg-[var(--ig-accent-soft)] active:scale-95 disabled:opacity-50"
+                        className="ig-glass-chip rounded-full px-3.5 py-2 text-xs font-medium text-[var(--ig-fg)] transition hover:border-[var(--ig-accent)] hover:bg-[var(--ig-accent-soft)] active:scale-95 disabled:opacity-50"
                       >
                         {starter}
                       </button>
@@ -455,7 +458,7 @@ export default function ChatWindow() {
                 <div key={m.id}>
                   {showDayDivider && (
                     <div className="my-4 flex justify-center">
-                      <span className="rounded-md bg-[var(--ig-chip-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--ig-chip-fg)]">
+                      <span className="ig-glass-chip rounded-full px-3 py-1 text-[11px] font-medium">
                         {formatDayLabel(m.timestamp)}
                       </span>
                     </div>
@@ -488,7 +491,7 @@ export default function ChatWindow() {
             type="button"
             onClick={scrollToBottom}
             aria-label="Ir para as mensagens recentes"
-            className="ig-card animate-slide-up absolute bottom-3 right-4 z-10 flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[var(--ig-fg)] transition hover:border-[var(--ig-border-strong)] active:scale-95"
+            className="ig-card animate-slide-up absolute bottom-[calc(84px+env(safe-area-inset-bottom))] right-4 z-10 flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[var(--ig-fg)] transition hover:border-[var(--ig-border-strong)] active:scale-95"
           >
             {unreadCount > 0 && (
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--ig-accent)] px-1.5 text-[11px] font-bold text-white">

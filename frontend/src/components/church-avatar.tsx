@@ -56,7 +56,7 @@ export default function ChurchAvatar({
     />
   ) : (
     <div
-      className={`flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-purple-600 to-indigo-600 font-semibold tracking-tight text-white select-none ${s.text}`}
+      className={`flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-[#5B21B6] via-[#6D28D9] to-[#7C3AED] font-semibold tracking-tight text-white select-none ${s.text}`}
     >
       {initials}
     </div>
@@ -74,7 +74,7 @@ export default function ChurchAvatar({
       {online && (
         <span
           aria-hidden="true"
-          className={`absolute bottom-0 right-0 rounded-full border-[var(--ig-bg)] bg-emerald-500 ${s.dot}`}
+          className={`absolute bottom-0 right-0 rounded-full border-[#0F0538] bg-[#22C55E] shadow-[0_0_8px_rgba(34,197,94,0.7)] ${s.dot}`}
         />
       )}
     </div>

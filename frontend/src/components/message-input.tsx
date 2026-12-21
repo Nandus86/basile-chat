@@ -241,10 +241,10 @@ export default function MessageInput({
   const canSend = (text.trim().length > 0 || Boolean(stagedImage)) && !disabled && !uploading;
 
   return (
-    <div className="ig-chat-footer shrink-0 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <div className="mx-auto max-w-2xl">
+    <div className="ig-chat-footer pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="pointer-events-auto mx-auto max-w-2xl">
         {errorMsg && (
-          <div className="animate-slide-up mb-2 flex items-center justify-between rounded-2xl border border-red-500/25 bg-red-500/10 px-3.5 py-2 text-xs text-red-500">
+          <div className="animate-slide-up mb-2 flex items-center justify-between rounded-2xl border border-red-500/30 bg-red-500/15 px-3.5 py-2 text-xs text-red-400 backdrop-blur-md">
             <span>{errorMsg}</span>
             <button
               type="button"
@@ -258,7 +258,7 @@ export default function MessageInput({
         )}
 
         {stagedImage && (
-          <div className="animate-slide-up mb-2 flex items-center gap-3 rounded-2xl border border-[var(--ig-border)] bg-[var(--ig-card)] p-2">
+          <div className="ig-card animate-slide-up mb-2 flex items-center gap-3 rounded-2xl p-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={stagedImage.dataUrl}
@@ -293,7 +293,7 @@ export default function MessageInput({
         />
 
         {recording ? (
-          <div className="flex min-h-[48px] items-center gap-2 rounded-[26px] border border-[var(--ig-border)] bg-[var(--ig-pill)] px-2 py-1.5">
+          <div className="ig-glass-pill flex min-h-[48px] items-center gap-2 rounded-[26px] px-2 py-1.5">
             <button
               type="button"
               onClick={cancelRecording}
@@ -335,7 +335,7 @@ export default function MessageInput({
           </div>
         ) : (
           <div className="flex items-end gap-2">
-          <div className="flex min-h-[46px] flex-1 items-end gap-1.5 rounded-full bg-[var(--ig-them-bg)] p-1.5 shadow-[0_1px_2px_rgba(17,24,39,0.06)] transition">
+          <div className="ig-glass-pill flex min-h-[46px] flex-1 items-end gap-1.5 rounded-full p-1.5 transition">
             <button
               type="button"
               disabled={disabled || uploading}
@@ -368,7 +368,7 @@ export default function MessageInput({
                 onClick={() => void submit()}
                 disabled={!canSend}
                 aria-label="Enviar mensagem"
-                className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-[var(--ig-send)] text-white shadow-md transition hover:opacity-95 active:scale-90 disabled:cursor-not-allowed disabled:opacity-45"
+                className="ig-send-btn flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full text-white transition hover:opacity-95 active:scale-90 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {uploading ? (
                   <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
@@ -388,7 +388,7 @@ export default function MessageInput({
                 onClick={() => void startRecording()}
                 aria-label="Gravar áudio"
                 title="Gravar áudio"
-                className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-[var(--ig-send)] text-white shadow-md transition hover:opacity-95 active:scale-90 disabled:opacity-45"
+                className="ig-send-btn flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full text-white transition hover:opacity-95 active:scale-90 disabled:opacity-45"
               >
                 <svg viewBox="0 0 24 24" fill="none" className="h-[20px] w-[20px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />

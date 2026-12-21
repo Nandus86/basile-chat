@@ -1,155 +1,265 @@
 @import "tailwindcss";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/*
+ * Paleta oficial do HelpDesk (Basiléia Church) + Glassmorphism real
+ * Base escura: #0F0538 / #14043E / #180B47
+ * Acentos: #5B21B6 / #6D28D9 / #7C3AED / #A855F7
+ * Status online/confirmação: #22C55E
+ */
+
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --ig-bg: #000000;
-  --ig-bg-elevated: rgba(12, 12, 16, 0.86);
-  --ig-card: #121216;
-  --ig-card-subtle: #18181f;
-  --ig-pill: #18181b;
-  --ig-bubble-in: #262626;
-  --ig-bubble-in-hover: #303035;
-  --ig-bubble-out: linear-gradient(135deg, #7c3aed 0%, #6366f1 55%, #a855f7 100%);
-  --ig-story-ring: linear-gradient(135deg, #a855f7 0%, #ec4899 52%, #f59e0b 100%);
-  --ig-fg: #f5f5f7;
-  --ig-fg-muted: #a1a1aa;
-  --ig-fg-subtle: #71717a;
-  --ig-border: rgba(255, 255, 255, 0.09);
-  --ig-border-strong: rgba(255, 255, 255, 0.16);
-  --ig-accent: #a855f7;
-  --ig-accent-soft: rgba(168, 85, 247, 0.16);
-  --ig-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
-  --ig-scroll-thumb: rgba(255, 255, 255, 0.18);
-  /* conversa (21/12/2026): cabeçalho roxo, fundo com pontinhos, balões claros, cartões de ação */
-  --ig-chat-bg: #120e1a;
-  --ig-chat-dots: rgba(255, 255, 255, 0.05);
-  --ig-header-bg: linear-gradient(135deg, #3b1677 0%, #4c1d95 100%);
-  --ig-me-bg: #4c2a85;
-  --ig-me-fg: #f5f0ff;
-  --ig-them-bg: #231c2f;
-  --ig-chip-bg: rgba(255, 255, 255, 0.08);
-  --ig-chip-fg: #b8b0c8;
-  --ig-send: #7c3aed;
-  --ig-ok: #22c55e;
+  --ig-bg: #0F0538;
+  --ig-bg-elevated: rgba(20, 4, 62, 0.72);
+  --ig-card: rgba(24, 11, 71, 0.76);
+  --ig-card-subtle: rgba(109, 40, 217, 0.16);
+  --ig-pill: rgba(24, 11, 71, 0.68);
+  --ig-bubble-in: rgba(24, 11, 71, 0.72);
+  --ig-bubble-in-hover: rgba(109, 40, 217, 0.24);
+  --ig-bubble-out: linear-gradient(135deg, #5B21B6 0%, #7C3AED 100%);
+  --ig-story-ring: linear-gradient(135deg, #5B21B6 0%, #7C3AED 50%, #A855F7 100%);
+  --ig-fg: #F8F7FF;
+  --ig-fg-muted: #C5B5E5;
+  --ig-fg-subtle: #A78BFA;
+  --ig-border: rgba(168, 85, 247, 0.22);
+  --ig-border-strong: rgba(168, 85, 247, 0.40);
+  --ig-accent: #A855F7;
+  --ig-accent-soft: rgba(124, 58, 237, 0.22);
+  --ig-shadow: 0 18px 48px rgba(7, 2, 26, 0.58);
+  --ig-scroll-thumb: rgba(167, 139, 250, 0.28);
+
+  /* Superfícies do chat (HelpDesk Midnight + Glass) */
+  --ig-chat-bg: #0F0538;
+  --ig-chat-bg-gradient: linear-gradient(180deg, #14043E 0%, #0F0538 48%, #180B47 100%);
+  --ig-chat-glow-a: rgba(124, 58, 237, 0.18);
+  --ig-chat-glow-b: rgba(168, 85, 247, 0.12);
+  --ig-chat-dots: rgba(167, 139, 250, 0.065);
+  --ig-header-bg: linear-gradient(
+    135deg,
+    rgba(15, 5, 56, 0.72) 0%,
+    rgba(24, 11, 71, 0.68) 55%,
+    rgba(91, 33, 182, 0.42) 100%
+  );
+  --ig-header-border: rgba(168, 85, 247, 0.30);
+  --ig-footer-fade: linear-gradient(180deg, rgba(15, 5, 56, 0) 0%, rgba(15, 5, 56, 0.72) 55%, rgba(15, 5, 56, 0.88) 100%);
+  --ig-me-bg: linear-gradient(135deg, #5B21B6 0%, #7C3AED 100%);
+  --ig-me-fg: #FFFFFF;
+  --ig-them-bg: rgba(24, 11, 71, 0.70);
+  --ig-chip-bg: rgba(24, 11, 71, 0.66);
+  --ig-chip-fg: #C5B5E5;
+  --ig-send: linear-gradient(135deg, #6D28D9 0%, #7C3AED 55%, #A855F7 100%);
+  --ig-ok: #22C55E;
   --ig-ok-soft: rgba(34, 197, 94, 0.16);
-  --ig-ok-fg: #4ade80;
+  --ig-ok-fg: #4ADE80;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --ig-bg: #ffffff;
-  --ig-bg-elevated: rgba(255, 255, 255, 0.88);
-  --ig-card: #ffffff;
-  --ig-card-subtle: #f4f4f6;
-  --ig-pill: #f4f4f6;
-  --ig-bubble-in: #efefef;
-  --ig-bubble-in-hover: #e5e5ea;
-  --ig-bubble-out: linear-gradient(135deg, #7c3aed 0%, #6366f1 55%, #a855f7 100%);
-  --ig-story-ring: linear-gradient(135deg, #a855f7 0%, #ec4899 52%, #f59e0b 100%);
+  --ig-bg: #F8F9FA;
+  --ig-bg-elevated: rgba(255, 255, 255, 0.78);
+  --ig-card: rgba(255, 255, 255, 0.82);
+  --ig-card-subtle: rgba(124, 58, 237, 0.07);
+  --ig-pill: rgba(255, 255, 255, 0.80);
+  --ig-bubble-in: rgba(255, 255, 255, 0.86);
+  --ig-bubble-in-hover: rgba(237, 233, 254, 0.90);
+  --ig-bubble-out: linear-gradient(135deg, #5B21B6 0%, #7C3AED 100%);
+  --ig-story-ring: linear-gradient(135deg, #5B21B6 0%, #7C3AED 50%, #A855F7 100%);
   --ig-fg: #111827;
-  --ig-fg-muted: #6b7280;
-  --ig-fg-subtle: #9ca3af;
-  --ig-border: rgba(17, 24, 39, 0.08);
-  --ig-border-strong: rgba(17, 24, 39, 0.16);
-  --ig-accent: #7c3aed;
-  --ig-accent-soft: rgba(124, 58, 237, 0.1);
-  --ig-shadow: 0 18px 50px rgba(17, 24, 39, 0.09);
-  --ig-scroll-thumb: rgba(17, 24, 39, 0.18);
-  --ig-chat-bg: #eee9f6;
-  --ig-chat-dots: rgba(91, 33, 182, 0.07);
-  --ig-header-bg: linear-gradient(135deg, #4c1d95 0%, #5b21b6 100%);
-  --ig-me-bg: #ddd0f7;
-  --ig-me-fg: #1f1235;
-  --ig-them-bg: #ffffff;
-  --ig-chip-bg: rgba(91, 33, 182, 0.1);
-  --ig-chip-fg: #5b5470;
-  --ig-send: #6d28d9;
-  --ig-ok: #16a34a;
-  --ig-ok-soft: #dcfce7;
-  --ig-ok-fg: #15803d;
+  --ig-fg-muted: #6B7280;
+  --ig-fg-subtle: #9CA3AF;
+  --ig-border: rgba(124, 58, 237, 0.13);
+  --ig-border-strong: rgba(124, 58, 237, 0.28);
+  --ig-accent: #7C3AED;
+  --ig-accent-soft: rgba(124, 58, 237, 0.10);
+  --ig-shadow: 0 16px 42px rgba(15, 5, 56, 0.10);
+  --ig-scroll-thumb: rgba(109, 40, 217, 0.20);
+
+  /* Superfícies do chat (HelpDesk Light + Header Glass Roxo) */
+  --ig-chat-bg: #F8F9FA;
+  --ig-chat-bg-gradient: linear-gradient(180deg, #F8F9FA 0%, #F3F0FC 55%, #F8F9FA 100%);
+  --ig-chat-glow-a: rgba(124, 58, 237, 0.09);
+  --ig-chat-glow-b: rgba(168, 85, 247, 0.08);
+  --ig-chat-dots: rgba(109, 40, 217, 0.055);
+  --ig-header-bg: linear-gradient(
+    135deg,
+    rgba(20, 4, 62, 0.78) 0%,
+    rgba(91, 33, 182, 0.74) 55%,
+    rgba(124, 58, 237, 0.70) 100%
+  );
+  --ig-header-border: rgba(196, 181, 253, 0.35);
+  --ig-footer-fade: linear-gradient(180deg, rgba(248, 249, 250, 0) 0%, rgba(248, 249, 250, 0.76) 55%, rgba(248, 249, 250, 0.92) 100%);
+  --ig-me-bg: linear-gradient(135deg, #5B21B6 0%, #7C3AED 100%);
+  --ig-me-fg: #FFFFFF;
+  --ig-them-bg: rgba(255, 255, 255, 0.84);
+  --ig-chip-bg: rgba(255, 255, 255, 0.74);
+  --ig-chip-fg: #5B21B6;
+  --ig-send: linear-gradient(135deg, #6D28D9 0%, #7C3AED 55%, #A855F7 100%);
+  --ig-ok: #22C55E;
+  --ig-ok-soft: rgba(34, 197, 94, 0.13);
+  --ig-ok-fg: #15803D;
 }
 
 @theme inline {
   --color-background: var(--ig-bg);
   --color-foreground: var(--ig-fg);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid #7C3AED;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 html,
 body {
   background-color: var(--ig-bg);
   color: var(--ig-fg);
-  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-sans);
   height: 100%;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
 }
 
 .ig-header {
-  background: var(--ig-bg-elevated);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--ig-border);
+  background: var(--ig-header-bg);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border-bottom: 1px solid var(--ig-header-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 30px rgba(15, 5, 56, 0.22);
 }
 
 .ig-footer {
   background: var(--ig-bg-elevated);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
   border-top: 1px solid var(--ig-border);
 }
 
 .ig-card {
   background: var(--ig-card);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
   border: 1px solid var(--ig-border);
-  box-shadow: var(--ig-shadow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), var(--ig-shadow);
 }
 
 .ig-bubble-out {
   background: var(--ig-bubble-out);
   color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(91, 33, 182, 0.28);
 }
 
 .ig-bubble-in {
   background: var(--ig-bubble-in);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid var(--ig-border);
   color: var(--ig-fg);
 }
 
-/* conversa: o fundo com pontinhos, o cabeçalho roxo e os balões (21/12/2026) */
+/* Fundo do chat com identidade HelpDesk + textura pontilhada sutil */
 .ig-chat-bg {
   background-color: var(--ig-chat-bg);
-  background-image: radial-gradient(var(--ig-chat-dots) 1px, transparent 1.2px);
-  background-size: 14px 14px;
+  background-image:
+    radial-gradient(var(--ig-chat-dots) 1px, transparent 1.2px),
+    radial-gradient(circle at 10% 10%, var(--ig-chat-glow-a) 0%, transparent 42%),
+    radial-gradient(circle at 92% 88%, var(--ig-chat-glow-b) 0%, transparent 44%),
+    var(--ig-chat-bg-gradient);
+  background-size: 16px 16px, 100% 100%, 100% 100%, 100% 100%;
 }
 
+/* Faixa superior com efeito Glassmorphism real */
 .ig-chat-header {
   background: var(--ig-header-bg);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
   color: #ffffff;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid var(--ig-header-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 30px rgba(15, 5, 56, 0.22);
+}
+
+.ig-glass-btn {
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.ig-glass-btn:hover {
+  background: rgba(255, 255, 255, 0.20);
+  border-color: rgba(255, 255, 255, 0.26);
 }
 
 .ig-chat-footer {
-  background: var(--ig-chat-bg);
+  background: var(--ig-footer-fade);
+}
+
+.ig-glass-pill {
+  background: var(--ig-them-bg);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  border: 1px solid var(--ig-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 28px rgba(15, 5, 56, 0.10);
+}
+
+.ig-glass-pill:focus-within {
+  border-color: #7C3AED;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 0 3px rgba(124, 58, 237, 0.18), 0 10px 30px rgba(91, 33, 182, 0.16);
+}
+
+.ig-glass-chip {
+  background: var(--ig-chip-bg);
+  color: var(--ig-chip-fg);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid var(--ig-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 12px rgba(15, 5, 56, 0.08);
+}
+
+.ig-send-btn {
+  background: var(--ig-send);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 20px rgba(109, 40, 217, 0.38);
 }
 
 .ig-bubble-me {
   background: var(--ig-me-bg);
   color: var(--ig-me-fg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 6px 18px rgba(91, 33, 182, 0.26);
 }
 
 .ig-bubble-them {
   background: var(--ig-them-bg);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid var(--ig-border);
   color: var(--ig-fg);
-  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 16px rgba(15, 5, 56, 0.08);
 }
 
 .ig-card-acao {
   background: var(--ig-them-bg);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid var(--ig-border);
   border-left: 4px solid var(--ig-ok);
-  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 20px rgba(15, 5, 56, 0.10);
 }
 
 .ig-story-ring {
@@ -192,7 +302,6 @@ body {
 }
 
 @keyframes typing-dot {
-
   0%,
   60%,
   100% {
@@ -241,7 +350,6 @@ body {
 }
 
 @keyframes rec-pulse {
-
   0%,
   100% {
     opacity: 1;
