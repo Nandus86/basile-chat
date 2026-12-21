@@ -241,7 +241,7 @@ export default function MessageInput({
   const canSend = (text.trim().length > 0 || Boolean(stagedImage)) && !disabled && !uploading;
 
   return (
-    <div className="ig-footer shrink-0 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div className="ig-chat-footer shrink-0 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto max-w-2xl">
         {errorMsg && (
           <div className="animate-slide-up mb-2 flex items-center justify-between rounded-2xl border border-red-500/25 bg-red-500/10 px-3.5 py-2 text-xs text-red-500">
@@ -334,14 +334,15 @@ export default function MessageInput({
             </button>
           </div>
         ) : (
-          <div className="flex min-h-[48px] items-end gap-1.5 rounded-[26px] border border-[var(--ig-border)] bg-[var(--ig-pill)] p-1.5 transition focus-within:border-[var(--ig-border-strong)]">
+          <div className="flex items-end gap-2">
+          <div className="flex min-h-[46px] flex-1 items-end gap-1.5 rounded-full bg-[var(--ig-them-bg)] p-1.5 shadow-[0_1px_2px_rgba(17,24,39,0.06)] transition">
             <button
               type="button"
               disabled={disabled || uploading}
               onClick={() => fileInputRef.current?.click()}
               aria-label="Enviar foto"
               title="Enviar foto"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-purple-600 to-indigo-600 text-white shadow-sm transition hover:opacity-90 active:scale-90 disabled:opacity-45"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--ig-fg-muted)] transition hover:bg-[var(--ig-accent-soft)] hover:text-[var(--ig-accent)] active:scale-90 disabled:opacity-45"
             >
               <svg viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
@@ -355,10 +356,11 @@ export default function MessageInput({
               onChange={(e) => setText(e.target.value)}
               onKeyDown={handleKeyDown}
               rows={1}
-              placeholder={stagedImage ? "Adicione uma legenda..." : "Mensagem..."}
+              placeholder={stagedImage ? "Adicione uma legenda..." : "Mensagem"}
               disabled={disabled}
               className="max-h-[120px] flex-1 resize-none bg-transparent px-2 py-2 text-[14.5px] leading-[1.35] text-[var(--ig-fg)] outline-none placeholder:text-[var(--ig-fg-subtle)] disabled:opacity-50"
             />
+          </div>
 
             {text.trim().length > 0 || stagedImage ? (
               <button
@@ -366,7 +368,7 @@ export default function MessageInput({
                 onClick={() => void submit()}
                 disabled={!canSend}
                 aria-label="Enviar mensagem"
-                className="ig-bubble-out flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-sm transition hover:opacity-95 active:scale-90 disabled:cursor-not-allowed disabled:opacity-45"
+                className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-[var(--ig-send)] text-white shadow-md transition hover:opacity-95 active:scale-90 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {uploading ? (
                   <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
@@ -386,7 +388,7 @@ export default function MessageInput({
                 onClick={() => void startRecording()}
                 aria-label="Gravar áudio"
                 title="Gravar áudio"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--ig-fg)] transition hover:bg-black/5 active:scale-90 disabled:opacity-45 dark:hover:bg-white/10"
+                className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-[var(--ig-send)] text-white shadow-md transition hover:opacity-95 active:scale-90 disabled:opacity-45"
               >
                 <svg viewBox="0 0 24 24" fill="none" className="h-[20px] w-[20px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />

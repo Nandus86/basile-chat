@@ -74,6 +74,7 @@ function paraTela(m: MensagemServidor): Message {
     provisional: m.provisoria,
     options: m.opcoes ?? [],
     attachment: m.anexo ?? null,
+    cards: m.cartoes ?? [],
   };
 }
 

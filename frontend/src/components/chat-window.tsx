@@ -50,17 +50,10 @@ function formatDayLabel(ts: number): string {
   });
 }
 
-function TypingIndicator({
-  churchName,
-  churchPhoto,
-}: {
-  churchName?: string | null;
-  churchPhoto?: string | null;
-}) {
+function TypingIndicator() {
   return (
     <div className="mt-3 flex items-end gap-2">
-      <ChurchAvatar name={churchName} foto={churchPhoto} size="xs" />
-      <div className="ig-bubble-in flex items-center gap-1 rounded-[22px] rounded-bl-[6px] px-4 py-3">
+      <div className="ig-bubble-them flex items-center gap-1 rounded-[22px] rounded-bl-[6px] px-4 py-3">
         <span className="typing-dot h-2 w-2 rounded-full bg-[var(--ig-fg-muted)]" />
         <span className="typing-dot h-2 w-2 rounded-full bg-[var(--ig-fg-muted)] [animation-delay:0.2s]" />
         <span className="typing-dot h-2 w-2 rounded-full bg-[var(--ig-fg-muted)] [animation-delay:0.4s]" />
@@ -205,36 +198,26 @@ export default function ChatWindow() {
     }
   };
 
-  const statusText = isBasileTyping
-    ? "digitando..."
-    : isConnected
-      ? conta?.assistente_nome
-        ? `${conta.assistente_nome} · Online`
-        : "Online"
-      : "Reconectando...";
+  const statusText = isBasileTyping ? "digitando..." : isConnected ? "online" : "reconectando...";
+  const headerTitle = conta?.assistente_nome || conta?.igreja_nome;
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-[var(--ig-bg)]">
-      <header className="ig-header z-20 flex h-[60px] shrink-0 items-center justify-between gap-2 px-3 sm:px-4">
+    <div className="ig-chat-bg flex h-[100dvh] flex-col">
+      <header className="ig-chat-header z-20 flex h-[64px] shrink-0 items-center justify-between gap-2 px-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-3">
           <ChurchAvatar
             name={conta?.igreja_nome}
             foto={conta?.igreja_foto}
             size="md"
-            ring={isConnected}
             online={isConnected}
           />
           <div className="min-w-0">
-            <h2 className="truncate text-[15px] font-semibold leading-tight text-[var(--ig-fg)]">
-              {conta?.igreja_nome}
+            <h2 className="truncate text-[15px] font-bold leading-tight text-white">
+              {headerTitle}
             </h2>
             <p
               className={`truncate text-xs leading-tight ${
-                isBasileTyping
-                  ? "font-medium text-[var(--ig-accent)]"
-                  : isConnected
-                    ? "text-[var(--ig-fg-muted)]"
-                    : "text-amber-500"
+                isBasileTyping ? "font-medium text-white" : isConnected ? "text-white/75" : "text-amber-300"
               }`}
             >
               {statusText}
@@ -249,7 +232,7 @@ export default function ChatWindow() {
               onClick={() => setInstallOpen(true)}
               aria-label="Instalar aplicativo"
               title="Instalar app"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--ig-fg-muted)] transition hover:bg-[var(--ig-card-subtle)] hover:text-[var(--ig-fg)]"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-white/85 transition hover:bg-white/10 hover:text-white"
             >
               <svg viewBox="0 0 24 24" fill="none" className="h-[19px] w-[19px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
@@ -262,7 +245,7 @@ export default function ChatWindow() {
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
             title={theme === "dark" ? "Tema claro" : "Tema escuro"}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--ig-fg-muted)] transition hover:bg-[var(--ig-card-subtle)] hover:text-[var(--ig-fg)]"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-white/85 transition hover:bg-white/10 hover:text-white"
           >
             {theme === "dark" ? (
               <svg viewBox="0 0 24 24" fill="none" className="h-[19px] w-[19px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -282,7 +265,7 @@ export default function ChatWindow() {
               onClick={() => setMenuAberto((v) => !v)}
               aria-label="Mais opções"
               title="Menu"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--ig-fg-muted)] transition hover:bg-[var(--ig-card-subtle)] hover:text-[var(--ig-fg)]"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-white/85 transition hover:bg-white/10 hover:text-white"
             >
               <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
                 <circle cx="12" cy="5" r="1.75" />
@@ -472,7 +455,7 @@ export default function ChatWindow() {
                 <div key={m.id}>
                   {showDayDivider && (
                     <div className="my-4 flex justify-center">
-                      <span className="rounded-full bg-[var(--ig-card-subtle)] px-3 py-1 text-[11px] font-medium text-[var(--ig-fg-subtle)]">
+                      <span className="rounded-md bg-[var(--ig-chip-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--ig-chip-fg)]">
                         {formatDayLabel(m.timestamp)}
                       </span>
                     </div>
@@ -495,10 +478,7 @@ export default function ChatWindow() {
             })}
 
             {isBasileTyping && (
-              <TypingIndicator
-                churchName={conta?.igreja_nome}
-                churchPhoto={conta?.igreja_foto}
-              />
+              <TypingIndicator />
             )}
           </div>
         </div>

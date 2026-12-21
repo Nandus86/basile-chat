@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import ActionCard from "@/components/action-card";
 import AudioPlayer from "@/components/audio-player";
-import ChurchAvatar from "@/components/church-avatar";
 import RichText from "@/components/rich-text";
 import type { Anexo, Message, Opcao } from "@/types";
 
@@ -93,8 +93,6 @@ export default function ChatBubble({
   message,
   isFirstInGroup = true,
   isLastInGroup = true,
-  churchName,
-  churchPhoto,
   onChoose,
   onOpenImage,
 }: {
@@ -114,6 +112,10 @@ export default function ChatBubble({
   const hasText = Boolean(message.content?.trim());
   const isImageOnly = message.attachment?.tipo === "imagem" && !hasText;
   const radiusClass = getBubbleRadius(isUser, isFirstInGroup, isLastInGroup);
+  // os dois balões agora são claros (texto escuro): anexos e links usam o estilo de fundo claro
+  const onDarkBubble = false;
+  const cards = message.cards ?? [];
+  const showTimeInside = !message.pending && !message.failed && !isImageOnly;
 
   const handleCopy = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -139,13 +141,6 @@ export default function ChatBubble({
         isUser ? "justify-end" : "justify-start"
       } ${isFirstInGroup ? "mt-3" : "mt-0.5"}`}
     >
-      {!isUser &&
-        (isLastInGroup ? (
-          <ChurchAvatar name={churchName} foto={churchPhoto} size="xs" />
-        ) : (
-          <div className="w-7 shrink-0" aria-hidden="true" />
-        ))}
-
       <div className={`flex max-w-[80%] flex-col sm:max-w-[74%] ${isUser ? "items-end" : "items-start"}`}>
         <div className={`flex items-center gap-1.5 ${isUser ? "flex-row" : "flex-row-reverse"}`}>
           {hasText && !message.provisional && (
@@ -174,14 +169,14 @@ export default function ChatBubble({
           <div
             onClick={() => setShowMeta((v) => !v)}
             className={`animate-msg-in cursor-pointer text-[14.5px] leading-[1.45] transition ${radiusClass} ${
-              isUser ? "ig-bubble-out shadow-sm" : "ig-bubble-in"
+              isUser ? "ig-bubble-me" : "ig-bubble-them"
             } ${isImageOnly ? "p-1.5" : "px-3.5 py-2.5"}`}
           >
             {hasAttachment && message.attachment && (
               <div className={hasText ? "mb-2" : ""}>
                 <AttachmentView
                   anexo={message.attachment}
-                  isUser={isUser}
+                  isUser={onDarkBubble}
                   onOpenImage={onOpenImage}
                 />
               </div>
@@ -190,20 +185,33 @@ export default function ChatBubble({
             {hasText && (
               <RichText
                 text={message.content}
-                isUser={isUser}
+                isUser={onDarkBubble}
                 className={
                   message.attachment?.tipo === "audio"
-                    ? `border-t pt-1.5 text-xs italic opacity-85 ${
-                        isUser ? "border-white/20" : "border-[var(--ig-border)]"
-                      }`
+                    ? "border-t border-[var(--ig-border)] pt-1.5 text-xs italic opacity-85"
                     : message.provisional
                       ? "italic opacity-70"
                       : ""
                 }
               />
             )}
+
+            {showTimeInside && (
+              <span className="-mb-0.5 mt-1 flex items-center justify-end gap-1 text-[10.5px] leading-none opacity-55">
+                {formatTime(message.timestamp)}
+                {isUser && (
+                  <svg viewBox="0 0 24 24" fill="none" className="h-3 w-3" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                )}
+              </span>
+            )}
           </div>
         </div>
+
+        {cards.map((c, i) => (
+          <ActionCard key={`${c.tipo}-${i}`} cartao={c} />
+        ))}
 
         {options.length > 0 && (
           <div className={`mt-2 w-full ${useQuickPills ? "flex flex-wrap gap-1.5" : "flex flex-col gap-1.5"}`}>
@@ -242,13 +250,13 @@ export default function ChatBubble({
           </div>
         )}
 
-        {(isLastInGroup || showMeta || message.pending || message.failed) && (
+        {(message.pending || message.failed || copied || (isImageOnly && (isLastInGroup || showMeta))) && (
           <div className="mt-1 flex items-center gap-1.5 px-1 text-[10.5px] text-[var(--ig-fg-subtle)]">
             {message.failed ? (
               <span className="text-red-500">Não enviada</span>
             ) : message.pending ? (
               <span>Enviando…</span>
-            ) : (
+            ) : isImageOnly ? (
               <>
                 <span>{formatTime(message.timestamp)}</span>
                 {isUser && (
@@ -257,8 +265,8 @@ export default function ChatBubble({
                   </svg>
                 )}
               </>
-            )}
-            {copied && <span className="font-medium text-emerald-500">· Copiado</span>}
+            ) : null}
+            {copied && <span className="font-medium text-emerald-500">Copiado</span>}
           </div>
         )}
       </div>

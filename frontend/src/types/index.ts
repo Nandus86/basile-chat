@@ -30,6 +30,14 @@ export interface Anexo {
   nome?: string | null;
 }
 
+/** O que a assistente fez de verdade na resposta ("Contato encaminhado", "Pedido encaminhado"…). */
+export interface Cartao {
+  tipo: string;
+  titulo: string;
+  linhas: { rotulo: string; valor: string }[];
+  situacao?: string;
+}
+
 /** Mensagem como o mensageiro guarda e entrega. */
 export interface MensagemServidor {
   id: number;
@@ -40,6 +48,7 @@ export interface MensagemServidor {
   provisoria: boolean;
   opcoes?: Opcao[];
   anexo?: Anexo | null;
+  cartoes?: Cartao[];
 }
 
 /** Mensagem como a tela mostra. */
@@ -54,6 +63,7 @@ export interface Message {
   failed?: boolean;        // erro ao enviar
   options?: Opcao[];       // enquete/lista/botões: a pessoa toca para responder
   attachment?: Anexo | null;
+  cards?: Cartao[];        // cartões de ação, abaixo do balão
 }
 
 export type WsIncoming =
