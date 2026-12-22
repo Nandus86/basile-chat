@@ -74,7 +74,7 @@ export default function ChurchAvatar({
       {online && (
         <span
           aria-hidden="true"
-          className={`absolute bottom-0 right-0 rounded-full border-[#0F0538] bg-[#22C55E] shadow-[0_0_8px_rgba(34,197,94,0.7)] ${s.dot}`}
+          className={`absolute bottom-0 right-0 rounded-full border-[#2E1065] bg-[#22C55E] shadow-[0_0_8px_rgba(34,197,94,0.7)] dark:border-[#0F0538] ${s.dot}`}
         />
       )}
     </div>

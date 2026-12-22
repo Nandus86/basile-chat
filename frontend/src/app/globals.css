@@ -21,8 +21,8 @@
   --ig-bubble-out: linear-gradient(135deg, #5B21B6 0%, #7C3AED 100%);
   --ig-story-ring: linear-gradient(135deg, #5B21B6 0%, #7C3AED 50%, #A855F7 100%);
   --ig-fg: #F8F7FF;
-  --ig-fg-muted: #C5B5E5;
-  --ig-fg-subtle: #A78BFA;
+  --ig-fg-muted: #D4C6F0;
+  --ig-fg-subtle: #C4B5FD;
   --ig-border: rgba(168, 85, 247, 0.22);
   --ig-border-strong: rgba(168, 85, 247, 0.40);
   --ig-accent: #A855F7;
@@ -67,8 +67,8 @@
   --ig-bubble-out: linear-gradient(135deg, #5B21B6 0%, #7C3AED 100%);
   --ig-story-ring: linear-gradient(135deg, #5B21B6 0%, #7C3AED 50%, #A855F7 100%);
   --ig-fg: #111827;
-  --ig-fg-muted: #6B7280;
-  --ig-fg-subtle: #9CA3AF;
+  --ig-fg-muted: #4B5563;
+  --ig-fg-subtle: #6B7280;
   --ig-border: rgba(124, 58, 237, 0.13);
   --ig-border-strong: rgba(124, 58, 237, 0.28);
   --ig-accent: #7C3AED;
@@ -84,21 +84,21 @@
   --ig-chat-dots: rgba(109, 40, 217, 0.055);
   --ig-header-bg: linear-gradient(
     135deg,
-    rgba(20, 4, 62, 0.78) 0%,
-    rgba(91, 33, 182, 0.74) 55%,
-    rgba(124, 58, 237, 0.70) 100%
+    rgba(20, 4, 62, 0.90) 0%,
+    rgba(76, 29, 149, 0.88) 55%,
+    rgba(91, 33, 182, 0.86) 100%
   );
   --ig-header-border: rgba(196, 181, 253, 0.35);
   --ig-footer-fade: linear-gradient(180deg, rgba(248, 249, 250, 0) 0%, rgba(248, 249, 250, 0.76) 55%, rgba(248, 249, 250, 0.92) 100%);
   --ig-me-bg: linear-gradient(135deg, #5B21B6 0%, #7C3AED 100%);
   --ig-me-fg: #FFFFFF;
-  --ig-them-bg: rgba(255, 255, 255, 0.84);
-  --ig-chip-bg: rgba(255, 255, 255, 0.74);
+  --ig-them-bg: rgba(255, 255, 255, 0.88);
+  --ig-chip-bg: rgba(255, 255, 255, 0.82);
   --ig-chip-fg: #5B21B6;
   --ig-send: linear-gradient(135deg, #6D28D9 0%, #7C3AED 55%, #A855F7 100%);
   --ig-ok: #22C55E;
   --ig-ok-soft: rgba(34, 197, 94, 0.13);
-  --ig-ok-fg: #15803D;
+  --ig-ok-fg: #166534;
 }
 
 @theme inline {
@@ -260,6 +260,38 @@ body {
   border: 1px solid var(--ig-border);
   border-left: 4px solid var(--ig-ok);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 20px rgba(15, 5, 56, 0.10);
+}
+
+/* Realces glass no tema claro (refinamento Stitch) */
+[data-theme="light"] .ig-glass-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+[data-theme="light"] .ig-glass-chip {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 12px rgba(15, 5, 56, 0.06);
+}
+
+[data-theme="light"] .ig-bubble-them {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 4px 16px rgba(15, 5, 56, 0.06);
+}
+
+[data-theme="light"] .ig-card-acao {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 6px 20px rgba(15, 5, 56, 0.08);
+}
+
+[data-theme="light"] .ig-glass-pill {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 8px 28px rgba(15, 5, 56, 0.08);
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 .ig-story-ring {

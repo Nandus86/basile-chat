@@ -14,15 +14,14 @@ import {
   requestNotificationPermission,
   setNotificationsEnabled,
 } from "@/lib/notifications";
+import {
+  QUICK_STARTERS,
+  STALE_HISTORY_MS,
+  pickFollowUpSuggestions,
+  shouldShowFollowUps,
+} from "@/lib/suggestions";
 
 const GROUP_GAP_MS = 5 * 60 * 1000;
-
-const QUICK_STARTERS = [
-  "Horários dos cultos",
-  "Encontrar uma célula",
-  "Pedido de oração",
-  "Próximos eventos",
-];
 
 function isSameDay(a: number, b: number): boolean {
   const da = new Date(a);
@@ -69,6 +68,7 @@ export default function ChatWindow() {
     isBasileTyping,
     isConnected,
     hasMore,
+    historyLoaded,
     loadingOlder,
     mediaUploading,
     sendMessage,
@@ -84,8 +84,11 @@ export default function ChatWindow() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
-  const prevVisiveisCountRef = useRef(0);
+  const prevDisplayedCountRef = useRef(0);
   const pendingScrollRestoreRef = useRef<{ height: number; top: number } | null>(null);
+  const evaluatedContaRef = useRef<number | null>(null);
+  const visiveisRef = useRef<typeof messages>([]);
+  const isBasileTypingRef = useRef(isBasileTyping);
 
   const [menuAberto, setMenuAberto] = useState(false);
   const [trocando, setTrocando] = useState(false);
@@ -94,14 +97,60 @@ export default function ChatWindow() {
   const [scrolledUpAtCount, setScrolledUpAtCount] = useState<number | null>(null);
   const [notifEnabled, setNotifEnabled] = useState(() => getNotificationsEnabled());
   const [notifDenied, setNotifDenied] = useState(false);
+  const [historyHiddenBeforeTs, setHistoryHiddenBeforeTs] = useState<number | null>(null);
 
   // a mensagem provisória ("só um instante…") some quando chega a resposta de verdade
   const visiveis = messages.filter(
     (m, i) => !m.provisional || !messages.slice(i + 1).some((n) => n.sender === "basile")
   );
+  const displayed =
+    historyHiddenBeforeTs === null
+      ? visiveis
+      : visiveis.filter((m) => m.timestamp >= historyHiddenBeforeTs);
+  const hasHiddenHistory =
+    historyHiddenBeforeTs !== null &&
+    (visiveis.some((m) => m.timestamp < historyHiddenBeforeTs) || hasMore);
+
+  useEffect(() => {
+    visiveisRef.current = visiveis;
+    isBasileTypingRef.current = isBasileTyping;
+  }, [visiveis, isBasileTyping]);
+
+  useEffect(() => {
+    if (!conta?.id) {
+      evaluatedContaRef.current = null;
+      return;
+    }
+    if (!historyLoaded) return;
+    if (evaluatedContaRef.current === conta.id) return;
+    evaluatedContaRef.current = conta.id;
+    const list = visiveisRef.current;
+    const last = list[list.length - 1];
+    const nextHidden =
+      last && Date.now() - last.timestamp >= STALE_HISTORY_MS ? last.timestamp + 1 : null;
+    queueMicrotask(() => {
+      setHistoryHiddenBeforeTs(nextHidden);
+      setScrolledUpAtCount(null);
+    });
+  }, [conta?.id, historyLoaded]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") return;
+      if (isBasileTypingRef.current) return;
+      const list = visiveisRef.current;
+      const last = list[list.length - 1];
+      if (last && Date.now() - last.timestamp >= STALE_HISTORY_MS) {
+        setHistoryHiddenBeforeTs(last.timestamp + 1);
+        setScrolledUpAtCount(null);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
 
   const unreadCount =
-    scrolledUpAtCount === null ? 0 : Math.max(0, visiveis.length - scrolledUpAtCount);
+    scrolledUpAtCount === null ? 0 : Math.max(0, displayed.length - scrolledUpAtCount);
 
   useEffect(() => {
     if (!menuAberto) return;
@@ -129,18 +178,18 @@ export default function ChatWindow() {
       const { height, top } = pendingScrollRestoreRef.current;
       pendingScrollRestoreRef.current = null;
       el.scrollTop = el.scrollHeight - height + top;
-      prevVisiveisCountRef.current = visiveis.length;
+      prevDisplayedCountRef.current = displayed.length;
       return;
     }
 
-    const lastMsg = visiveis[visiveis.length - 1];
-    const countGrew = visiveis.length > prevVisiveisCountRef.current;
-    prevVisiveisCountRef.current = visiveis.length;
+    const lastMsg = displayed[displayed.length - 1];
+    const countGrew = displayed.length > prevDisplayedCountRef.current;
+    prevDisplayedCountRef.current = displayed.length;
 
     if (isNearBottomRef.current || (countGrew && lastMsg?.sender === "user")) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [visiveis, isBasileTyping]);
+  }, [displayed, isBasileTyping]);
 
   const handleScroll = () => {
     const el = scrollRef.current;
@@ -148,7 +197,7 @@ export default function ChatWindow() {
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
     isNearBottomRef.current = distance < 140;
     if (distance > 240) {
-      setScrolledUpAtCount((prev) => (prev === null ? visiveis.length : prev));
+      setScrolledUpAtCount((prev) => (prev === null ? displayed.length : prev));
     } else if (distance < 100) {
       setScrolledUpAtCount(null);
     }
@@ -217,7 +266,7 @@ export default function ChatWindow() {
             </h2>
             <p
               className={`flex items-center gap-1.5 truncate text-xs leading-tight ${
-                isBasileTyping ? "font-medium text-[#F8F7FF]" : isConnected ? "text-[#C5B5E5]" : "text-amber-300"
+                isBasileTyping ? "font-medium text-[#F8F7FF]" : isConnected ? "text-[#E9D5FF]" : "text-amber-300"
               }`}
             >
               {isConnected && !isBasileTyping && (
@@ -380,18 +429,7 @@ export default function ChatWindow() {
           className="scrollbar-thin h-full overflow-y-auto px-3 pt-[calc(82px+env(safe-area-inset-top))] pb-[calc(96px+env(safe-area-inset-bottom))] sm:px-4"
         >
           <div className="mx-auto flex max-w-2xl flex-col">
-            {hasMore ? (
-              <div className="mb-4 flex justify-center">
-                <button
-                  type="button"
-                  disabled={loadingOlder}
-                  onClick={handleLoadOlder}
-                  className="ig-glass-chip rounded-full px-4 py-1.5 text-xs font-medium transition hover:border-[var(--ig-border-strong)] hover:text-[var(--ig-fg)] disabled:opacity-50"
-                >
-                  {loadingOlder ? "Carregando..." : "Ver mensagens anteriores"}
-                </button>
-              </div>
-            ) : (
+            {displayed.length === 0 ? (
               <div className="mb-6 mt-4 flex flex-col items-center text-center">
                 <ChurchAvatar
                   name={conta?.igreja_nome}
@@ -411,8 +449,23 @@ export default function ChatWindow() {
                   {conta?.saudacao || "A sua igreja, a uma mensagem de distância."}
                 </p>
 
-                {visiveis.length === 0 && !isBasileTyping && (
-                  <div className="mt-5 flex max-w-sm flex-wrap justify-center gap-2">
+                {hasHiddenHistory && (
+                  <button
+                    type="button"
+                    onClick={() => setHistoryHiddenBeforeTs(null)}
+                    className="ig-glass-chip mt-5 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[var(--ig-fg)] transition hover:border-[var(--ig-accent)] hover:bg-[var(--ig-accent-soft)] active:scale-95"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                      <path d="M3 3v5h5" />
+                      <path d="M12 7v5l3 2" />
+                    </svg>
+                    <span>Mostrar histórico</span>
+                  </button>
+                )}
+
+                {!isBasileTyping && (
+                  <div className={`${hasHiddenHistory ? "mt-3" : "mt-5"} flex max-w-sm flex-wrap justify-center gap-2`}>
                     {QUICK_STARTERS.map((starter) => (
                       <button
                         key={starter}
@@ -427,11 +480,48 @@ export default function ChatWindow() {
                   </div>
                 )}
               </div>
+            ) : (
+              <>
+                {hasHiddenHistory ? (
+                  <div className="mb-3 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setHistoryHiddenBeforeTs(null)}
+                      className="ig-glass-chip inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold text-[var(--ig-fg)] transition hover:border-[var(--ig-accent)] hover:bg-[var(--ig-accent-soft)] active:scale-95"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                        <path d="M3 3v5h5" />
+                        <path d="M12 7v5l3 2" />
+                      </svg>
+                      <span>Mostrar histórico</span>
+                    </button>
+                  </div>
+                ) : hasMore ? (
+                  <div className="mb-3 flex justify-center">
+                    <button
+                      type="button"
+                      disabled={loadingOlder}
+                      onClick={handleLoadOlder}
+                      className="ig-glass-chip rounded-full px-4 py-1.5 text-xs font-medium transition hover:border-[var(--ig-border-strong)] hover:text-[var(--ig-fg)] disabled:opacity-50"
+                    >
+                      {loadingOlder ? "Carregando..." : "Ver mensagens anteriores"}
+                    </button>
+                  </div>
+                ) : null}
+
+                <div className="ig-glass-chip mx-auto mb-2 mt-1 flex items-center justify-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-[var(--ig-fg-muted)]">
+                  <strong className="font-semibold text-[var(--ig-fg)]">{conta?.igreja_nome}</strong>
+                  <span>·</span>
+                  <span>Atendimento da Igreja</span>
+                </div>
+              </>
             )}
 
-            {visiveis.map((m, i) => {
-              const prev = i > 0 ? visiveis[i - 1] : null;
-              const next = i < visiveis.length - 1 ? visiveis[i + 1] : null;
+            {displayed.map((m, i) => {
+              const prev = i > 0 ? displayed[i - 1] : null;
+              const next = i < displayed.length - 1 ? displayed[i + 1] : null;
+              const isLast = i === displayed.length - 1;
               const showDayDivider = !prev || !isSameDay(prev.timestamp, m.timestamp);
 
               const sameGroupAsPrev =
@@ -454,11 +544,19 @@ export default function ChatWindow() {
                 !(next!.options && next!.options.length > 0) &&
                 next!.timestamp - m.timestamp <= GROUP_GAP_MS;
 
+              const prevUserMsg = isLast
+                ? [...displayed.slice(0, i)].reverse().find((item) => item.sender === "user") ?? null
+                : null;
+              const followUpSuggestions =
+                isLast && shouldShowFollowUps(m, isBasileTyping)
+                  ? pickFollowUpSuggestions(m, prevUserMsg, 3)
+                  : undefined;
+
               return (
                 <div key={m.id}>
                   {showDayDivider && (
                     <div className="my-4 flex justify-center">
-                      <span className="ig-glass-chip rounded-full px-3 py-1 text-[11px] font-medium">
+                      <span className="ig-glass-chip rounded-full px-3 py-1 text-[11px] font-semibold dark:font-medium">
                         {formatDayLabel(m.timestamp)}
                       </span>
                     </div>
@@ -470,9 +568,13 @@ export default function ChatWindow() {
                     churchName={conta?.igreja_nome}
                     churchPhoto={conta?.igreja_foto}
                     onChoose={
-                      i === visiveis.length - 1 && isConnected
+                      isLast && isConnected
                         ? (o) => sendMessage(o.titulo, o.id)
                         : undefined
+                    }
+                    followUpSuggestions={followUpSuggestions}
+                    onSelectSuggestion={
+                      isLast && isConnected ? (texto) => sendMessage(texto) : undefined
                     }
                     onOpenImage={(url, nome) => setLightbox({ url, nome })}
                   />

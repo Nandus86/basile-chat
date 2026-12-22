@@ -222,7 +222,7 @@ export default function LoginForm() {
       </button>
 
       <div className="ig-card relative z-10 w-full max-w-sm rounded-[28px] p-7 sm:p-8">
-        <div className="mb-7 flex flex-col items-center text-center">
+        <div className={`${enviado ? "mb-6" : "mb-7"} flex flex-col items-center text-center`}>
           <div className="ig-story-ring mb-4 rounded-full p-[3px] shadow-lg">
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#5B21B6] via-[#6D28D9] to-[#7C3AED] text-white">
               <svg viewBox="0 0 24 24" fill="none" className="h-8 w-8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -271,7 +271,7 @@ export default function LoginForm() {
             </p>
 
             <div>
-              <label className={`${rotulo} text-center`}>Código de 6 dígitos</label>
+              <label className={`${rotulo} mb-2 text-center`}>Código de 6 dígitos</label>
               <div className="grid grid-cols-6 gap-2">
                 {Array.from({ length: OTP_LENGTH }, (_, i) => (
                   <input
@@ -288,7 +288,7 @@ export default function LoginForm() {
                     onKeyDown={(e) => handleOtpKeyDown(i, e)}
                     onPaste={handleOtpPaste}
                     aria-label={`Dígito ${i + 1} do código`}
-                    className="h-12 w-full rounded-xl border border-[var(--ig-border)] bg-[var(--ig-pill)] text-center text-lg font-semibold text-[var(--ig-fg)] outline-none transition focus:border-[var(--ig-accent)] focus:ring-2 focus:ring-[var(--ig-accent-soft)]"
+                    className="h-12 w-full rounded-xl border border-[var(--ig-border)] bg-[var(--ig-pill)] text-center text-lg font-semibold text-[var(--ig-fg)] outline-none transition focus:border-[var(--ig-accent)] focus:ring-[3px] focus:ring-[var(--ig-accent-soft)]"
                   />
                 ))}
               </div>
@@ -329,7 +329,7 @@ export default function LoginForm() {
               />
             </div>
             <p className="text-xs leading-relaxed text-[var(--ig-fg-muted)]">
-              Vamos mandar um código para o celular que está no seu cadastro da igreja. Ele é a sua senha.
+              Você receberá um código de 6 dígitos no celular do seu cadastro.
             </p>
 
             {error && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-500">{error}</p>}
@@ -340,8 +340,8 @@ export default function LoginForm() {
           </form>
         )}
 
-        <p className="mt-6 text-center text-[11px] leading-relaxed text-[var(--ig-fg-subtle)]">
-          Ao entrar, você concorda em conversar com a sua igreja por aqui. Os seus dados vêm do cadastro da igreja.
+        <p className="mt-6 text-balance text-center text-[11px] leading-relaxed text-[var(--ig-fg-subtle)]">
+          Acesso vinculado ao cadastro da sua igreja.
         </p>
       </div>
     </div>

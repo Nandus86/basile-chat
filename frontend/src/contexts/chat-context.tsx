@@ -33,6 +33,7 @@ interface ChatContextValue {
   isConnected: boolean;
   isBasileTyping: boolean;
   hasMore: boolean;
+  historyLoaded: boolean;
   loadingOlder: boolean;
   mediaUploading: boolean;
   /** Pede o código (ou devolve as igrejas para escolher quando a pessoa está em mais de uma). */
@@ -114,6 +115,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [isConnected, setIsConnected] = useState(false);
   const [isBasileTyping, setIsBasileTyping] = useState(false);
   const [hasMore, setHasMore] = useState(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [mediaUploading, setMediaUploading] = useState(false);
   const [outras, setOutras] = useState<IgrejaParaEscolher[]>([]);
@@ -138,6 +140,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     setMessages([]);
     setOutras([]);
     setHasMore(false);
+    setHistoryLoaded(false);
     setLoadingOlder(false);
     setMediaUploading(false);
     setIsConnected(false);
@@ -183,6 +186,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       wsRef.current?.disconnect();
       sessaoRef.current = s;
       setSessao(s);
+      setHistoryLoaded(false);
       outrasIgrejas(s.token).then(setOutras).catch(() => setOutras([]));
 
       obterEu(s.token)
@@ -213,6 +217,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           logout();
           return;
         }
+      } finally {
+        setHistoryLoaded(true);
       }
       const client = new WsClient(wsUrl(), s.token, logout);
       client.onMessage(handleWsMessage);
@@ -232,6 +238,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       }
       setMessages([]);
       setHasMore(false);
+      setHistoryLoaded(false);
       await abrir(s);
     },
     [abrir]
@@ -387,6 +394,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       isConnected,
       isBasileTyping,
       hasMore,
+      historyLoaded,
       loadingOlder,
       mediaUploading,
       pedirCodigo,
@@ -406,6 +414,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       isConnected,
       isBasileTyping,
       hasMore,
+      historyLoaded,
       loadingOlder,
       mediaUploading,
       confirmarCodigo,

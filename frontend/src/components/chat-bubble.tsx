@@ -95,6 +95,8 @@ export default function ChatBubble({
   isLastInGroup = true,
   onChoose,
   onOpenImage,
+  followUpSuggestions,
+  onSelectSuggestion,
 }: {
   message: Message;
   isFirstInGroup?: boolean;
@@ -103,6 +105,8 @@ export default function ChatBubble({
   churchPhoto?: string | null;
   onChoose?: (opcao: Opcao) => void;
   onOpenImage?: (url: string, nome?: string | null) => void;
+  followUpSuggestions?: string[];
+  onSelectSuggestion?: (texto: string) => void;
 }) {
   const [showMeta, setShowMeta] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -199,7 +203,7 @@ export default function ChatBubble({
             {showTimeInside && (
               <span
                 className={`-mb-0.5 mt-1 flex items-center justify-end gap-1 text-[10.5px] leading-none ${
-                  isUser ? "text-white/75" : "text-[var(--ig-fg-subtle)]"
+                  isUser ? "text-white/92" : "text-[var(--ig-fg-subtle)]"
                 }`}
               >
                 {formatTime(message.timestamp)}
@@ -251,6 +255,22 @@ export default function ChatBubble({
                     </button>
                   </div>
                 ))}
+          </div>
+        )}
+
+        {options.length === 0 && followUpSuggestions && followUpSuggestions.length > 0 && (
+          <div className="scrollbar-none mt-2 flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5">
+            {followUpSuggestions.map((label) => (
+              <button
+                key={label}
+                type="button"
+                disabled={!onSelectSuggestion}
+                onClick={() => onSelectSuggestion?.(label)}
+                className="ig-glass-chip shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium text-[var(--ig-fg)] transition hover:border-[var(--ig-accent)] hover:bg-[var(--ig-accent-soft)] active:scale-95 disabled:cursor-default disabled:opacity-45"
+              >
+                {label}
+              </button>
+            ))}
           </div>
         )}
 
