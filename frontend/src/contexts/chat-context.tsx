@@ -17,6 +17,7 @@ import {
   obterEu,
   outrasIgrejas,
   pedirCodigo,
+  reagirMensagem,
   reenviarCodigo,
   trocarIgreja as pedirTroca,
   wsUrl,
@@ -46,6 +47,7 @@ interface ChatContextValue {
   trocarIgreja: (igrejaId: string) => Promise<void>;
   sendMessage: (content: string, optionId?: string | null) => void;
   sendMedia: (tipo: "audio" | "imagem", dataUrl: string, legenda?: string, nome?: string) => Promise<void>;
+  reactToMessage: (message: Message, emoji: string) => void;
   loadOlder: () => Promise<void>;
   logout: () => void;
 }
@@ -76,6 +78,7 @@ function paraTela(m: MensagemServidor): Message {
     options: m.opcoes ?? [],
     attachment: m.anexo ?? null,
     cards: m.cartoes ?? [],
+    reactions: m.reacoes ?? {},
   };
 }
 
@@ -154,6 +157,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   const handleWsMessage = useCallback(
     (data: WsIncoming) => {
+      if (data.tipo === "reacao") {
+        setMessages((prev) =>
+          prev.map((m) => (m.serverId === data.mensagem_id ? { ...m, reactions: data.reacoes ?? {} } : m))
+        );
+        return;
+      }
       if (data.tipo !== "mensagem") return;
       const nova = paraTela(data.mensagem);
       if (nova.sender === "basile" && !nova.provisional) {
@@ -349,6 +358,45 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     [logout, pararDeDigitar]
   );
 
+  const reactToMessage = useCallback(
+    (message: Message, emoji: string) => {
+      if (!message.serverId) return;
+      const atual = sessaoRef.current;
+      const prevReactions = message.reactions ?? {};
+      const nextEmoji = prevReactions.pessoa === emoji ? "" : emoji;
+      const nextReactions = { ...prevReactions };
+      if (nextEmoji) {
+        nextReactions.pessoa = nextEmoji;
+      } else {
+        delete nextReactions.pessoa;
+      }
+
+      setMessages((prev) =>
+        prev.map((m) => (m.serverId === message.serverId ? { ...m, reactions: nextReactions } : m))
+      );
+
+      const sent = wsRef.current?.send({
+        tipo: "reacao",
+        mensagem_id: message.serverId,
+        emoji: nextEmoji,
+      });
+      if (!sent && atual) {
+        reagirMensagem(atual.token, message.serverId, nextEmoji)
+          .then((saved) => {
+            setMessages((prev) =>
+              prev.map((m) => (m.serverId === saved.id ? { ...m, reactions: saved.reacoes ?? {} } : m))
+            );
+          })
+          .catch(() => {
+            setMessages((prev) =>
+              prev.map((m) => (m.serverId === message.serverId ? { ...m, reactions: prevReactions } : m))
+            );
+          });
+      }
+    },
+    []
+  );
+
   // volta a conectar quando o app volta para a tela (celular bloqueado, troca de aba)
   useEffect(() => {
     const acordar = () => {
@@ -404,6 +452,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       trocarIgreja,
       sendMessage,
       sendMedia,
+      reactToMessage,
       loadOlder,
       logout,
     }),
@@ -422,6 +471,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       trocarIgreja,
       sendMessage,
       sendMedia,
+      reactToMessage,
       loadOlder,
       logout,
     ]

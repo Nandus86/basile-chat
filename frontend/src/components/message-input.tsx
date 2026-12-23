@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import EmojiPicker from "@/components/emoji-picker";
 import {
   blobToDataUrl,
   compressImageToDataUrl,
@@ -33,7 +34,9 @@ export default function MessageInput({
   const [recSeconds, setRecSeconds] = useState(0);
   const [liveBars, setLiveBars] = useState<number[]>(DEFAULT_BARS);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
 
+  const composerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -93,6 +96,41 @@ export default function MessageInput({
     el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
   }, [text]);
 
+  useEffect(() => {
+    if (!emojiOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (composerRef.current && !composerRef.current.contains(e.target as Node)) {
+        setEmojiOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setEmojiOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, [emojiOpen]);
+
+  const insertEmoji = useCallback((emoji: string) => {
+    const el = textareaRef.current;
+    if (!el) {
+      setText((prev) => prev + emoji);
+      return;
+    }
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    const next = el.value.slice(0, start) + emoji + el.value.slice(end);
+    setText(next);
+    const caret = start + emoji.length;
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    });
+  }, []);
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -109,6 +147,7 @@ export default function MessageInput({
 
   const submit = async () => {
     if (disabled || uploading) return;
+    setEmojiOpen(false);
 
     if (stagedImage) {
       const img = stagedImage;
@@ -140,6 +179,7 @@ export default function MessageInput({
 
   const startRecording = async () => {
     if (disabled || uploading || recording) return;
+    setEmojiOpen(false);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       showError("Seu navegador não suporta gravação de áudio.");
       return;
@@ -242,7 +282,7 @@ export default function MessageInput({
 
   return (
     <div className="ig-chat-footer pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <div className="pointer-events-auto mx-auto max-w-2xl">
+      <div ref={composerRef} className="pointer-events-auto mx-auto max-w-2xl">
         {errorMsg && (
           <div className="animate-slide-up mb-2 flex items-center justify-between rounded-2xl border border-red-500/30 bg-red-500/15 px-3.5 py-2 text-xs text-red-400 backdrop-blur-md">
             <span>{errorMsg}</span>
@@ -334,8 +374,10 @@ export default function MessageInput({
             </button>
           </div>
         ) : (
+          <>
+          {emojiOpen && !disabled && <EmojiPicker onSelect={insertEmoji} />}
           <div className="flex items-end gap-2">
-          <div className="ig-glass-pill flex min-h-[46px] flex-1 items-end gap-1.5 rounded-full p-1.5 transition">
+          <div className="ig-glass-pill flex min-h-[46px] flex-1 items-end gap-1 rounded-full p-1.5 transition">
             <button
               type="button"
               disabled={disabled || uploading}
@@ -358,8 +400,29 @@ export default function MessageInput({
               rows={1}
               placeholder={stagedImage ? "Adicione uma legenda..." : "Mensagem"}
               disabled={disabled}
-              className="max-h-[120px] flex-1 resize-none bg-transparent px-2 py-2 text-[14.5px] leading-[1.35] text-[var(--ig-fg)] outline-none placeholder:text-[var(--ig-fg-subtle)] disabled:opacity-50"
+              className="max-h-[120px] flex-1 resize-none bg-transparent px-1.5 py-2 text-[14.5px] leading-[1.35] text-[var(--ig-fg)] outline-none placeholder:text-[var(--ig-fg-subtle)] disabled:opacity-50"
             />
+
+            <button
+              type="button"
+              disabled={disabled || uploading}
+              onClick={() => setEmojiOpen((v) => !v)}
+              aria-label="Escolher emoji"
+              aria-expanded={emojiOpen}
+              title="Emojis"
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition active:scale-90 disabled:opacity-45 ${
+                emojiOpen
+                  ? "bg-[var(--ig-accent-soft)] text-[var(--ig-accent)]"
+                  : "text-[var(--ig-fg-muted)] hover:bg-[var(--ig-accent-soft)] hover:text-[var(--ig-accent)]"
+              }`}
+            >
+              <svg viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                <line x1="9" x2="9.01" y1="9" y2="9" />
+                <line x1="15" x2="15.01" y1="9" y2="9" />
+              </svg>
+            </button>
           </div>
 
             {text.trim().length > 0 || stagedImage ? (
@@ -398,6 +461,7 @@ export default function MessageInput({
               </button>
             )}
           </div>
+          </>
         )}
       </div>
     </div>

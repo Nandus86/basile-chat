@@ -73,6 +73,7 @@ export default function ChatWindow() {
     mediaUploading,
     sendMessage,
     sendMedia,
+    reactToMessage,
     loadOlder,
     logout,
     outras,
@@ -576,6 +577,7 @@ export default function ChatWindow() {
                     onSelectSuggestion={
                       isLast && isConnected ? (texto) => sendMessage(texto) : undefined
                     }
+                    onReact={isConnected ? reactToMessage : undefined}
                     onOpenImage={(url, nome) => setLightbox({ url, nome })}
                   />
                 </div>

@@ -38,6 +38,8 @@ export interface Cartao {
   situacao?: string;
 }
 
+export type Reacoes = Partial<Record<"pessoa" | "igreja", string>>;
+
 /** Mensagem como o mensageiro guarda e entrega. */
 export interface MensagemServidor {
   id: number;
@@ -49,6 +51,7 @@ export interface MensagemServidor {
   opcoes?: Opcao[];
   anexo?: Anexo | null;
   cartoes?: Cartao[];
+  reacoes?: Reacoes;
 }
 
 /** Mensagem como a tela mostra. */
@@ -64,10 +67,12 @@ export interface Message {
   options?: Opcao[];       // enquete/lista/botões: a pessoa toca para responder
   attachment?: Anexo | null;
   cards?: Cartao[];        // cartões de ação, abaixo do balão
+  reactions?: Reacoes;     // reações com emoji: { pessoa, igreja }
 }
 
 export type WsIncoming =
   | { tipo: "pronto" }
   | { tipo: "pong" }
   | { tipo: "erro"; detalhe: string }
-  | { tipo: "mensagem"; mensagem: MensagemServidor };
+  | { tipo: "mensagem"; mensagem: MensagemServidor }
+  | { tipo: "reacao"; mensagem_id: number; reacoes: Reacoes };

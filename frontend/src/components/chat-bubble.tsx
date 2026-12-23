@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ActionCard from "@/components/action-card";
 import AudioPlayer from "@/components/audio-player";
 import RichText from "@/components/rich-text";
 import type { Anexo, Message, Opcao } from "@/types";
+
+const QUICK_REACTIONS = ["🙏", "❤️", "👍", "😊", "🎉", "🔥"];
 
 function formatTime(ts: number): string {
   return new Date(ts).toLocaleTimeString("pt-BR", {
@@ -95,6 +97,7 @@ export default function ChatBubble({
   isLastInGroup = true,
   onChoose,
   onOpenImage,
+  onReact,
   followUpSuggestions,
   onSelectSuggestion,
 }: {
@@ -105,11 +108,32 @@ export default function ChatBubble({
   churchPhoto?: string | null;
   onChoose?: (opcao: Opcao) => void;
   onOpenImage?: (url: string, nome?: string | null) => void;
+  onReact?: (message: Message, emoji: string) => void;
   followUpSuggestions?: string[];
   onSelectSuggestion?: (texto: string) => void;
 }) {
   const [showMeta, setShowMeta] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (pickerWrapRef.current && !pickerWrapRef.current.contains(e.target as Node)) {
+        setPickerOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPickerOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, [pickerOpen]);
 
   const isUser = message.sender === "user";
   const hasAttachment = Boolean(message.attachment);
@@ -139,36 +163,111 @@ export default function ChatBubble({
     options.length <= 3 &&
     options.every((o) => !o.secao && o.titulo.length <= 28);
 
+  const canReact = Boolean(message.serverId && !message.provisional && onReact);
+  const reactionEntries: Array<{ emoji: string; count: number; mine: boolean }> = [];
+  const userEmoji = message.reactions?.pessoa;
+  const botEmoji = message.reactions?.igreja;
+  if (userEmoji) reactionEntries.push({ emoji: userEmoji, count: 1, mine: true });
+  if (botEmoji) {
+    const existing = reactionEntries.find((r) => r.emoji === botEmoji);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      reactionEntries.push({ emoji: botEmoji, count: 1, mine: false });
+    }
+  }
+  const hasReactions = reactionEntries.length > 0;
+
   return (
     <div
       className={`group flex w-full items-end gap-2 ${
         isUser ? "justify-end" : "justify-start"
-      } ${isFirstInGroup ? "mt-3" : "mt-0.5"}`}
+      } ${isFirstInGroup ? "mt-3" : "mt-0.5"} ${hasReactions ? "mb-1" : ""}`}
     >
       <div className={`flex max-w-[80%] flex-col sm:max-w-[74%] ${isUser ? "items-end" : "items-start"}`}>
-        <div className={`flex items-center gap-1.5 ${isUser ? "flex-row" : "flex-row-reverse"}`}>
-          {hasText && !message.provisional && (
-            <button
-              type="button"
-              onClick={handleCopy}
-              aria-label="Copiar mensagem"
-              title="Copiar texto"
-              className={`ig-glass-chip flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ig-fg-muted)] transition hover:text-[var(--ig-fg)] ${
-                showMeta || copied ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-              }`}
-            >
-              {copied ? (
-                <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5 text-emerald-500" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-              ) : (
+        <div className={`relative flex items-center gap-1.5 ${isUser ? "flex-row" : "flex-row-reverse"}`}>
+          <div
+            ref={pickerWrapRef}
+            className={`relative flex shrink-0 items-center gap-1 ${isUser ? "flex-row" : "flex-row-reverse"}`}
+          >
+            {canReact && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPickerOpen((v) => !v);
+                }}
+                aria-label="Reagir com emoji"
+                title="Reagir"
+                className={`ig-glass-chip flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ig-fg-muted)] transition hover:text-[var(--ig-accent)] ${
+                  showMeta || pickerOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                }`}
+              >
                 <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="9" y="9" width="13" height="13" rx="2" />
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8.5 14s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8" />
+                  <line x1="9" x2="9.01" y1="10" y2="10" />
+                  <line x1="15" x2="15.01" y1="10" y2="10" />
                 </svg>
-              )}
-            </button>
-          )}
+              </button>
+            )}
+
+            {hasText && !message.provisional && (
+              <button
+                type="button"
+                onClick={handleCopy}
+                aria-label="Copiar mensagem"
+                title="Copiar texto"
+                className={`ig-glass-chip flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ig-fg-muted)] transition hover:text-[var(--ig-fg)] ${
+                  showMeta || copied ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                }`}
+              >
+                {copied ? (
+                  <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5 text-emerald-500" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                )}
+              </button>
+            )}
+
+            {pickerOpen && canReact && (
+              <div
+                role="menu"
+                aria-label="Reações rápidas"
+                onClick={(e) => e.stopPropagation()}
+                className={`ig-card animate-slide-up absolute bottom-9 z-30 flex items-center gap-0.5 rounded-full px-1.5 py-1 ${
+                  isUser ? "right-0" : "left-0"
+                }`}
+              >
+                {QUICK_REACTIONS.map((emoji) => {
+                  const active = userEmoji === emoji;
+                  return (
+                    <button
+                      key={emoji}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setPickerOpen(false);
+                        setShowMeta(false);
+                        onReact?.(message, emoji);
+                      }}
+                      aria-label={`Reagir com ${emoji}`}
+                      className={`font-emoji flex h-8 w-8 items-center justify-center rounded-full text-[18px] leading-none transition hover:scale-125 hover:bg-[var(--ig-accent-soft)] active:scale-95 ${
+                        active ? "bg-[var(--ig-accent-soft)] ring-1 ring-[var(--ig-accent)]" : ""
+                      }`}
+                    >
+                      {emoji}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           <div
             onClick={() => setShowMeta((v) => !v)}
@@ -216,6 +315,31 @@ export default function ChatBubble({
             )}
           </div>
         </div>
+
+        {hasReactions && (
+          <div className={`relative z-10 -mt-2 flex items-center gap-1 px-2 ${isUser ? "justify-end" : "justify-start"}`}>
+            {reactionEntries.map((item) => (
+              <button
+                key={item.emoji}
+                type="button"
+                disabled={!canReact}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onReact?.(message, item.emoji);
+                }}
+                title={item.mine ? "Toque para remover sua reação" : "Reação da assistente"}
+                className={`ig-glass-chip inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] leading-none transition active:scale-95 disabled:cursor-default ${
+                  item.mine ? "border-[var(--ig-accent)] ring-1 ring-[var(--ig-accent)]/40" : ""
+                }`}
+              >
+                <span className="font-emoji">{item.emoji}</span>
+                {item.count > 1 && (
+                  <span className="text-[10.5px] font-semibold text-[var(--ig-fg)]">{item.count}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
 
         {cards.map((c, i) => (
           <ActionCard key={`${c.tipo}-${i}`} cartao={c} />

@@ -89,6 +89,22 @@ export async function enviarMidia(
   return res.json();
 }
 
+/** Reage com emoji em uma mensagem da conversa (vazio remove a reação). */
+export async function reagirMensagem(
+  token: string,
+  mensagemId: number,
+  emoji: string
+): Promise<MensagemServidor> {
+  const res = await fetch(`${API_BASE}/mensagens/${mensagemId}/reacao`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ emoji }),
+  });
+  if (res.status === 401) throw new NaoAutorizado();
+  if (!res.ok) throw new Error(await detalhe(res, "Não consegui salvar a reação agora."));
+  return res.json();
+}
+
 /** Troca de igreja sem pedir outro código (o celular já foi confirmado). */
 export async function trocarIgreja(token: string, igrejaId: string): Promise<{ token: string; conta: Conta }> {
   const res = await fetch(`${API_BASE}/trocar-igreja`, {
