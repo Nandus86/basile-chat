@@ -17,5 +17,7 @@ echo "versões publicadas até $ATE (sem carência: $SEM_CARENCIA)"
 AGORA=$(python -c "import datetime as d; print((d.datetime.now(d.timezone.utc) - d.timedelta(days=2)).strftime('%Y-%m-%dT%H:%M:%SZ'))")
 EXCECOES=""
 for p in $SEM_CARENCIA; do EXCECOES="$EXCECOES --exclude-newer-package $p=$AGORA --upgrade-package $p"; done
+# ATUALIZAR: pacotes que devem subir de versão (o uv mantém o que já está no .lock), com a carência normal.
+for p in $ATUALIZAR; do EXCECOES="$EXCECOES --upgrade-package $p"; done
 cd backend && uv pip compile requirements.txt --python-version 3.12 --python-platform x86_64-unknown-linux-gnu \
   --exclude-newer "$ATE" $EXCECOES --generate-hashes --no-header -q -o requirements.lock
